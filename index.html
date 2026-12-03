@@ -1,0 +1,2743 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101114">
+  <title>TÍZIA — seu espaço de IA</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #101114;
+      --panel: #17181d;
+      --panel-soft: #1d1e24;
+      --line: #292a32;
+      --text: #f3f1f7;
+      --muted: #9c9ba8;
+      --accent: #c6a9ff;
+      --accent-strong: #a77afa;
+      --green: #a8e4c2;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    button, input, textarea { font: inherit; }
+    button { color: inherit; }
+
+    .app {
+      display: grid;
+      grid-template-columns: 252px minmax(0, 1fr);
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    .sidebar {
+      display: flex;
+      min-height: 0;
+      flex-direction: column;
+      gap: 30px;
+      padding: 25px 16px 18px;
+      border-right: 1px solid var(--line);
+      background: #131418;
+      overflow-y: auto;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 0 8px;
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -.5px;
+    }
+
+    .brand-mark {
+      display: grid;
+      width: 34px;
+      height: 34px;
+      place-items: center;
+      border-radius: 12px;
+      background: linear-gradient(145deg, #d3baff, #9d68ee);
+      color: #201331;
+      font-size: 20px;
+    }
+
+    .new-chat, .nav-button, .history-button, .tool-button, .send-button, .voice-button,
+    .image-remove {
+      border: 0;
+      cursor: pointer;
+    }
+
+    .new-chat {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #39333f;
+      border-radius: 12px;
+      background: #1d1b23;
+      text-align: left;
+      transition: border-color .2s, background .2s;
+    }
+    .new-chat:hover { border-color: var(--accent); background: #24202b; }
+    .new-chat span:first-child { color: var(--accent); font-size: 19px; }
+
+    .nav-section { display: grid; gap: 7px; }
+    .section-label {
+      padding: 0 10px 4px;
+      color: #777682;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1.1px;
+      text-transform: uppercase;
+    }
+
+    .nav-button, .history-button {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      width: 100%;
+      padding: 10px;
+      border-radius: 9px;
+      background: transparent;
+      color: #c3c1cb;
+      text-align: left;
+      transition: background .2s, color .2s;
+    }
+    .nav-button:hover, .history-button:hover, .nav-button.active {
+      background: #24232b;
+      color: var(--text);
+    }
+    .nav-icon { width: 19px; color: var(--accent); text-align: center; }
+    .nav-button[data-mode="code"],
+    .nav-button[data-mode="image"],
+    .nav-button[data-mode="create"],
+    .tool-button { display: none; }
+    .coming-soon { margin-left: auto; color: #777681; font-size: 9px; white-space: nowrap; }
+    .recent-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 10px 4px;
+    }
+    .recent-heading .section-label { padding: 0; }
+    .clear-history {
+      padding: 4px 6px;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: #777681;
+      cursor: pointer;
+      font-size: 10px;
+    }
+    .clear-history:hover { background: #2a252f; color: #d8cadf; }
+    .clear-history:disabled { cursor: default; opacity: .35; }
+    .recent-list { display: grid; max-height: 36vh; gap: 5px; overflow-y: auto; }
+    .history-group { display: grid; gap: 4px; }
+    .history-group-label {
+      padding: 7px 10px 2px;
+      color: #777682;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .7px;
+      text-transform: uppercase;
+    }
+    .history-row { display: flex; align-items: center; gap: 3px; }
+    .history-button {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      color: #95939f;
+      font-size: 13px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .history-button[aria-current="true"] { background: #24232b; color: var(--text); }
+    .delete-history {
+      display: grid;
+      flex: 0 0 28px;
+      width: 28px;
+      height: 28px;
+      place-items: center;
+      border: 0;
+      border-radius: 7px;
+      background: transparent;
+      color: #777681;
+      cursor: pointer;
+      opacity: 0;
+      transition: opacity .15s, background .15s, color .15s;
+    }
+    .history-row:hover .delete-history,
+    .delete-history:focus-visible { opacity: 1; }
+    .delete-history:hover { background: #3a2930; color: #ffc6d0; }
+
+    .sidebar-bottom { margin-top: auto; }
+    .account {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 13px 8px 0;
+      border-top: 1px solid var(--line);
+    }
+    .avatar {
+      display: grid;
+      width: 34px;
+      height: 34px;
+      place-items: center;
+      border-radius: 50%;
+      background: #34313d;
+      color: #e6d9ff;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .account-name { font-size: 13px; font-weight: 600; }
+    .account-plan { margin-top: 3px; color: var(--muted); font-size: 11px; }
+
+    main {
+      display: flex;
+      min-width: 0;
+      flex-direction: column;
+      height: 100vh;
+      height: 100dvh;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .content {
+      display: flex;
+      width: min(840px, 100%);
+      flex: 1;
+      flex-direction: column;
+      align-self: center;
+      min-height: 0;
+      padding: 48px 26px 26px;
+    }
+
+    .welcome { margin: auto 0 25px; text-align: center; }
+    .welcome-mark {
+      display: grid;
+      width: 58px;
+      height: 58px;
+      margin: 0 auto 20px;
+      place-items: center;
+      border: 1px solid #45365a;
+      border-radius: 19px;
+      background: radial-gradient(circle at 30% 20%, #45335e, #241d30);
+      color: #d3baff;
+      font-size: 28px;
+      box-shadow: 0 8px 38px #ad78fb17;
+    }
+    h1 { margin: 0; font-size: clamp(26px, 4vw, 36px); letter-spacing: -1.2px; }
+    .welcome p { margin: 10px 0 0; color: var(--muted); font-size: 14px; }
+
+    .suggestions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      width: min(620px, 100%);
+      margin: 26px auto 0;
+    }
+    .suggestion {
+      min-height: 68px;
+      padding: 13px 15px;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      background: #17181d;
+      color: #d4d1dc;
+      cursor: pointer;
+      text-align: left;
+      transition: transform .18s, border-color .18s, background .18s;
+    }
+    .suggestion:hover { transform: translateY(-2px); border-color: #51425f; background: #1d1b23; }
+    .suggestion strong { display: block; margin-bottom: 5px; font-size: 13px; font-weight: 600; }
+    .suggestion span { color: var(--muted); font-size: 12px; }
+
+    .conversation {
+      display: grid;
+      flex: 1 1 auto;
+      min-height: 0;
+      gap: 17px;
+      margin: 0 0 25px;
+      align-content: start;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      scrollbar-gutter: stable;
+    }
+    .conversation-bottom {
+      display: flex;
+      justify-content: center;
+      margin: -12px 0 12px;
+      pointer-events: none;
+    }
+    .jump-to-bottom {
+      display: grid;
+      width: 40px;
+      height: 40px;
+      place-items: center;
+      border: 1px solid #51425f;
+      border-radius: 50%;
+      background: #24212b;
+      color: #e8dcff;
+      cursor: pointer;
+      font-size: 20px;
+      line-height: 1;
+      box-shadow: 0 5px 18px #0006;
+      pointer-events: auto;
+      transition: opacity .18s, transform .18s, background .18s;
+    }
+    .jump-to-bottom:hover { transform: translateY(-2px); background: #30283b; }
+    .jump-to-bottom[hidden] { display: none; }
+    .message {
+      max-width: 90%;
+      padding: 14px 16px;
+      border-radius: 15px;
+      font-size: 14px;
+      line-height: 1.65;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    .message.user { justify-self: end; background: #332840; color: #f4edff; }
+    .message.assistant { justify-self: start; border: 1px solid var(--line); background: #191a20; color: #d8d6df; }
+    .message-status { display: block; margin-top: 8px; color: var(--muted); font-size: 11px; }
+    .message-status a { color: var(--accent); text-decoration: none; }
+    .message-status a:hover { text-decoration: underline; }
+
+    .search-results { display: grid; gap: 10px; }
+    .search-result {
+      padding: 13px 14px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #191a20;
+    }
+    .search-result a { padding: 0; background: none; color: var(--accent); font-size: 14px; font-weight: 600; text-decoration: none; }
+    .search-result a:hover { text-decoration: underline; }
+    .search-result p { margin: 7px 0 0; color: #b7b5c0; font-size: 12px; line-height: 1.55; }
+    .source-quality {
+      display: inline-flex;
+      align-items: center;
+      width: fit-content;
+      margin-top: 7px;
+      padding: 3px 7px;
+      border: 1px solid #66532f;
+      border-radius: 999px;
+      color: #e5ca8f;
+      font-size: 10px;
+      line-height: 1.4;
+    }
+    .live-research {
+      display: grid;
+      gap: 8px;
+      max-height: 220px;
+      margin: 0 0 10px;
+      padding: 11px 13px;
+      overflow-y: auto;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #17181d;
+      color: #c9c5d2;
+      font-size: 12px;
+    }
+    .live-research[hidden] { display: none; }
+    .live-research-status { color: var(--muted); }
+    .live-research-result { display: grid; gap: 3px; }
+    .live-research-result a { color: var(--accent); text-decoration: none; }
+    .live-research-result a:hover { text-decoration: underline; }
+    .live-research-note { color: #c9b57e; font-size: 11px; }
+    .code-card {
+      overflow: hidden;
+      border: 1px solid #393640;
+      border-radius: 13px;
+      background: #14151a;
+    }
+    .code-card-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--line);
+      background: #1c1c23;
+    }
+    .code-file-name { color: #e6d9ff; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12px; }
+    .code-actions { display: flex; flex-wrap: wrap; gap: 7px; }
+    .code-action {
+      padding: 6px 9px;
+      border: 1px solid #423d4c;
+      border-radius: 7px;
+      background: #26232d;
+      color: #e3deea;
+      cursor: pointer;
+      font-size: 11px;
+    }
+    .code-action:hover { border-color: #8062a6; }
+    .code-description { margin: 0; padding: 11px 13px 0; color: #b7b5c0; font-size: 12px; line-height: 1.55; }
+    .code-output {
+      max-height: 380px;
+      overflow: auto;
+      margin: 0;
+      padding: 13px;
+      color: #e4dff0;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.6;
+      tab-size: 2;
+      white-space: pre;
+    }
+    .composer-wrap { margin-top: auto; }
+    .upload-preview {
+      display: none;
+      align-items: center;
+      gap: 11px;
+      width: fit-content;
+      max-width: 100%;
+      margin: 0 0 10px;
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      background: #1b1b21;
+    }
+    .upload-preview.visible { display: flex; }
+    .upload-preview img { width: 43px; height: 43px; border-radius: 7px; object-fit: cover; }
+    .upload-info { min-width: 0; }
+    .upload-name { max-width: 280px; overflow: hidden; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+    .upload-size { margin-top: 3px; color: var(--muted); font-size: 11px; }
+    .image-remove { padding: 4px 7px; border-radius: 6px; background: transparent; color: var(--muted); }
+    .image-remove:hover { background: #33313a; color: white; }
+
+    .composer {
+      padding: 10px 11px 9px;
+      border: 1px solid #383640;
+      border-radius: 17px;
+      background: #1a1b20;
+      box-shadow: 0 12px 40px #00000020;
+      transition: border-color .2s;
+    }
+    .composer:focus-within { border-color: #705990; }
+    .chat-mode-switch {
+      display: inline-flex;
+      gap: 4px;
+      margin: 0 0 3px 4px;
+      padding: 3px;
+      border: 1px solid #34313c;
+      border-radius: 10px;
+      background: #15161b;
+    }
+    .chat-mode-button {
+      min-height: 29px;
+      padding: 0 10px;
+      border: 0;
+      border-radius: 7px;
+      background: transparent;
+      color: #aaa6b4;
+      cursor: pointer;
+      font-size: 11px;
+    }
+    .chat-mode-button:hover { color: white; }
+    .chat-mode-button[aria-pressed="true"] { background: #30243d; color: #e3d0ff; }
+    .drama-continue {
+      display: block;
+      margin-top: 12px;
+      padding: 8px 11px;
+      border: 1px solid #705990;
+      border-radius: 9px;
+      background: #282131;
+      color: #e3d0ff;
+      cursor: pointer;
+      font-size: 12px;
+    }
+    .drama-continue:hover { border-color: #a587c7; background: #33283f; }
+    textarea {
+      display: block;
+      width: 100%;
+      min-height: 50px;
+      max-height: 180px;
+      resize: none;
+      overflow-y: auto;
+      padding: 8px 8px 12px;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    textarea::placeholder { color: #85838f; }
+    .composer-tools { display: flex; align-items: center; gap: 7px; }
+    .tool-button {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 34px;
+      padding: 0 10px;
+      border-radius: 9px;
+      background: transparent;
+      color: #bebbc7;
+      font-size: 12px;
+    }
+    .tool-button:hover { background: #29272f; color: white; }
+    .tool-button .tool-icon { color: var(--accent); font-size: 15px; }
+    .voice-button {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 35px;
+      padding: 0 10px;
+      border: 1px solid #393640;
+      border-radius: 10px;
+      background: #202027;
+      color: #d3cfdb;
+      cursor: pointer;
+      font-size: 12px;
+    }
+    .voice-button:hover { border-color: #705990; background: #29272f; }
+    .voice-button[aria-pressed="true"] {
+      border-color: #a85b6c;
+      background: #39232b;
+      color: #ffd9df;
+    }
+    .voice-button[aria-pressed="true"] .voice-icon { color: #ff9dad; }
+    .voice-icon { width: 16px; height: 16px; color: var(--accent); }
+    .voice-silence-setting {
+      min-height: 34px;
+      max-width: 90px;
+      padding: 0 7px;
+      border: 1px solid #393640;
+      border-radius: 9px;
+      background: #202027;
+      color: #d3cfdb;
+      font-size: 11px;
+    }
+    .voice-launch-button {
+      display: grid;
+      width: 36px;
+      height: 36px;
+      flex: 0 0 36px;
+      place-items: center;
+      padding: 0;
+      border-radius: 50%;
+      border-color: #514761;
+      background: #25232c;
+      color: var(--accent);
+      transition: background .2s, transform .2s, box-shadow .2s;
+    }
+    .voice-launch-button:hover {
+      transform: translateY(-1px);
+      background: #302a3b;
+      box-shadow: 0 0 16px #b478ff33;
+    }
+    .voice-launch-button .voice-icon { width: 19px; height: 19px; }
+    .voice-launch-button[hidden], .send-button[hidden] { display: none; }
+    .voice-button.listen-pause[aria-pressed="true"] {
+      border-color: #726483;
+      background: #2a2632;
+      color: #ded3f0;
+    }
+    .voice-button.listen-pause[hidden] { display: none; }
+    .voice-orb {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      width: fit-content;
+      min-height: 54px;
+      margin: 0 auto 10px;
+      padding: 8px 18px 8px 11px;
+      border: 1px solid #34313e;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #1d1b24, #17181d 72%);
+      color: #c8c3d1;
+      font-size: 12px;
+      box-shadow: 0 8px 28px #0003, inset 0 1px #ffffff08;
+      transition: color .25s, border-color .25s, background .25s, box-shadow .25s;
+    }
+    .voice-orb[hidden] { display: none; }
+    .voice-orb[data-state="user-speaking"] { color: #a7efba; }
+    .voice-orb[data-state="assistant-speaking"] { color: #dcc8ff; }
+    .voice-orb[data-state="processing"] { color: #b9b3c7; }
+    .voice-orb[data-state="paused"] {
+      border-color: #474150;
+      background: linear-gradient(135deg, #211f27, #17181d 72%);
+      color: #c2bacd;
+    }
+    .voice-orb-ball {
+      position: relative;
+      display: grid;
+      width: 32px;
+      height: 32px;
+      flex: 0 0 32px;
+      place-items: center;
+      border: 1px solid #438d5a;
+      border-radius: 50%;
+      background: radial-gradient(circle at 32% 28%, #c1ffd0 0, #36d66a 35%, #087b35 78%);
+      box-shadow: 0 0 12px #27e45d77, 0 0 28px #27e45d44, inset 0 0 8px #ffffff38;
+      animation: voice-orb-breathe 2.2s ease-in-out infinite;
+      transition: background .35s, border-color .35s, box-shadow .35s;
+    }
+    .voice-orb-ball::before, .voice-orb-ball::after {
+      position: absolute;
+      inset: -5px;
+      border: 1px solid currentColor;
+      border-radius: inherit;
+      content: "";
+      opacity: .38;
+      animation: voice-orb-ripple 2.4s ease-out infinite;
+    }
+    .voice-orb-ball::after { animation-delay: 1.2s; }
+    .voice-orb[data-state="user-speaking"] .voice-orb-ball {
+      animation-duration: .72s;
+      box-shadow: 0 0 16px #27e45d99, 0 0 36px #27e45d66, inset 0 0 8px #ffffff55;
+    }
+    .voice-orb[data-state="assistant-speaking"] .voice-orb-ball {
+      border-color: #9a6de0;
+      background: radial-gradient(circle at 32% 28%, #f0e2ff 0, #b578ff 38%, #6635b7 80%);
+      box-shadow: 0 0 16px #b478ff99, 0 0 34px #a35bff77, inset 0 0 8px #ffffff55;
+      animation-duration: .5s;
+    }
+    .voice-orb[data-state="assistant-speaking"] .voice-orb-ball::before,
+    .voice-orb[data-state="assistant-speaking"] .voice-orb-ball::after {
+      border-color: #c8a4ff;
+      animation-duration: 1.5s;
+    }
+    .voice-orb[data-state="processing"] .voice-orb-ball {
+      border-color: #746b83;
+      background: radial-gradient(circle at 32% 28%, #e0d9eb 0, #9286a6 42%, #4b4358 80%);
+      box-shadow: 0 0 10px #9a8eaa55;
+      animation-duration: 1.35s;
+    }
+    .voice-orb[data-state="paused"] .voice-orb-ball {
+      border-color: #696274;
+      background: radial-gradient(circle at 32% 28%, #c5becf 0, #716a7c 42%, #393541 80%);
+      box-shadow: 0 0 10px #9a8eaa44;
+      animation: none;
+    }
+    .voice-orb[data-state="paused"] .voice-orb-ball::before,
+    .voice-orb[data-state="paused"] .voice-orb-ball::after { animation: none; opacity: 0; }
+    @keyframes voice-orb-ripple {
+      0% { transform: scale(.72); opacity: .42; }
+      100% { transform: scale(1.7); opacity: 0; }
+    }
+    @keyframes voice-orb-breathe {
+      0%, 100% { transform: scale(.92); filter: brightness(.94); }
+      50% { transform: scale(1.12); filter: brightness(1.2); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .voice-orb-ball, .voice-orb-ball::before, .voice-orb-ball::after { animation: none; }
+      .voice-orb-ball::before, .voice-orb-ball::after { opacity: 0; }
+    }
+    .tool-spacer { flex: 1; }
+    .send-button {
+      display: grid;
+      width: 35px;
+      height: 35px;
+      place-items: center;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #21172e;
+      font-size: 18px;
+      font-weight: 700;
+      transition: background .2s, transform .2s;
+    }
+    .send-button:hover { transform: translateY(-1px); background: #d7c3ff; }
+    .send-button:disabled { cursor: not-allowed; opacity: .5; }
+    .think-button {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 35px;
+      padding: 0 11px;
+      border: 1px solid #393640;
+      border-radius: 10px;
+      background: #202027;
+      color: #bebbc7;
+      cursor: pointer;
+      font-size: 12px;
+      transition: border-color .2s, color .2s, background .2s;
+    }
+    .think-button:hover { border-color: #705990; color: white; }
+    .think-button[aria-pressed="true"] { border-color: #8d68bb; background: #30243d; color: #dfcaff; }
+    .provider-select {
+      width: 168px;
+      max-width: 100%;
+      min-height: 32px;
+      padding: 0 8px;
+      border: 1px solid #393640;
+      border-radius: 10px;
+      background: #202027;
+      color: #d2ceda;
+      font-size: 11px;
+    }
+    .provider-status {
+      display: block;
+      min-height: 12px;
+      margin: 4px 0 0 4px;
+      color: #918d9b;
+      font-size: 10px;
+      line-height: 1.3;
+    }
+    .brain-icon { width: 17px; height: 17px; fill: none; stroke: var(--accent); stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.65; }
+    .think-button[aria-pressed="true"] .brain-icon { stroke: #dfcaff; }
+    .thinking-indicator { display: inline-flex; align-items: center; gap: 9px; }
+    .thinking-spinner {
+      width: 14px;
+      height: 14px;
+      border: 2px solid #79648f;
+      border-top-color: #e0caff;
+      border-radius: 50%;
+      animation: spin .75s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .hidden-input { display: none; }
+
+    .toast {
+      position: fixed;
+      right: 22px;
+      bottom: 22px;
+      z-index: 3;
+      max-width: min(410px, calc(100vw - 32px));
+      padding: 12px 15px;
+      border: 1px solid #51425f;
+      border-radius: 12px;
+      background: #24212b;
+      color: #eee8f8;
+      font-size: 13px;
+      line-height: 1.45;
+      box-shadow: 0 10px 35px #0008;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(8px);
+      transition: opacity .2s, transform .2s;
+    }
+    .toast.visible { opacity: 1; transform: translateY(0); }
+
+    .confirm-dialog {
+      width: min(420px, calc(100vw - 32px));
+      padding: 0;
+      border: 1px solid #51425f;
+      border-radius: 16px;
+      background: #1b1a21;
+      color: var(--text);
+      box-shadow: 0 20px 70px #000a;
+    }
+    .confirm-dialog::backdrop { background: #09090bc9; backdrop-filter: blur(4px); }
+    .confirm-dialog-content { padding: 20px; }
+    .confirm-dialog h2 { margin: 0 0 8px; font-size: 18px; }
+    .confirm-dialog p { margin: 0; color: #aaa7b4; font-size: 13px; line-height: 1.55; }
+    .confirm-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+    .confirm-dialog-button {
+      min-height: 36px;
+      padding: 0 12px;
+      border: 1px solid #423d4c;
+      border-radius: 9px;
+      background: #26232d;
+      cursor: pointer;
+      font-size: 12px;
+    }
+    .confirm-dialog-button.danger { border-color: #75414e; background: #63303d; color: #fff0f3; }
+    .confirm-dialog-button:hover { border-color: var(--accent); }
+    .generated-image { display: block; width: 100%; max-height: 420px; margin-top: 12px; border-radius: 12px; background: #111; }
+
+    @media (max-width: 760px) {
+      .app { grid-template-columns: 1fr; }
+      .sidebar { display: none; }
+      .delete-history { opacity: 1; }
+      .content { height: 100vh; height: 100dvh; min-height: 0; padding: 35px 17px 18px; }
+      .welcome { margin-top: 16vh; }
+      .suggestions { grid-template-columns: 1fr; }
+      .suggestion { min-height: 58px; }
+      .tool-button { padding: 0 7px; font-size: 11px; }
+      .tool-button .tool-text { display: none; }
+      .think-button { gap: 5px; padding: 0 8px; font-size: 11px; }
+      .provider-select { width: 118px; padding: 0 5px; font-size: 10px; }
+      .voice-button.listen-pause { width: 35px; justify-content: center; padding: 0; }
+      .voice-button.listen-pause span { display: none; }
+      .message { max-width: 96%; }
+    }
+    .video-settings {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      gap: 10px;
+      margin: 0 0 10px 4px;
+    }
+    .video-settings[hidden] { display: none; }
+    .video-setting { display: grid; gap: 4px; color: #aaa6b4; font-size: 10px; }
+    .video-setting select {
+      min-height: 30px;
+      padding: 0 8px;
+      border: 1px solid #393640;
+      border-radius: 8px;
+      background: #202027;
+      color: #d2ceda;
+      font-size: 11px;
+    }
+    .video-status { flex: 1 1 100%; color: #aaa6b4; font-size: 10px; }
+    .message-video { display: block; width: min(100%, 420px); max-height: 520px; margin-top: 12px; border-radius: 12px; background: #101015; }
+    .video-download { display: inline-block; margin-top: 9px; color: var(--accent); font-size: 12px; text-decoration: none; }
+    .video-download:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar" aria-label="Menu principal">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">✳</span><span>TÍZIA</span></div>
+      <button class="new-chat" id="newChat"><span aria-hidden="true">＋</span><span>Nova conversa</span></button>
+
+      <nav class="nav-section" aria-label="Ferramentas">
+        <div class="section-label">Explorar</div>
+        <button class="nav-button active" data-mode="chat"><span class="nav-icon">✳</span>Conversar com a TÍZIA</button>
+        <button class="nav-button" data-mode="search"><span class="nav-icon">⌕</span>Pesquisar na internet</button>
+        <button class="nav-button" data-mode="code"><span class="nav-icon">&lt;/&gt;</span>Programar e criar arquivos</button>
+        <button class="nav-button" data-mode="image"><span class="nav-icon">▧</span>Analisar imagem</button>
+        <button class="nav-button" data-mode="create"><span class="nav-icon">✧</span>Criar imagem</button>
+        <button class="nav-button" data-mode="video"><span class="nav-icon">▶</span>Estúdio de vídeo</button>
+      </nav>
+
+      <div class="nav-section">
+        <div class="recent-heading">
+          <div class="section-label">Recentes</div>
+          <button type="button" class="clear-history" id="clearHistory" aria-label="Apagar todas as conversas">Apagar todas</button>
+        </div>
+        <div class="recent-list" id="recentList" aria-label="Conversas recentes"></div>
+      </div>
+
+      <div class="sidebar-bottom">
+        <div class="account">
+          <div class="avatar">T</div>
+          <div><div class="account-name">Visitante</div><div class="account-plan">Espaço pessoal</div></div>
+        </div>
+      </div>
+    </aside>
+
+    <main>
+      <section class="content" aria-label="Conversa com a TÍZIA">
+        <div class="welcome" id="welcome">
+          <div class="welcome-mark" aria-hidden="true">✳</div>
+          <h1>Oi! Eu sou a TÍZIA.</h1>
+          <p>Converse comigo, pesquise na internet ou prepare uma ideia para imagem.</p>
+          <div class="suggestions">
+            <button class="suggestion" data-prompt="Pesquise na internet sobre novidades de inteligência artificial.">
+              <strong>Pesquise um assunto</strong><span>Encontre informações e fontes online</span>
+            </button>
+            <button class="suggestion" data-action="upload">
+              <strong>Entenda uma imagem</strong><span>Analise tamanho, formato e cores</span>
+            </button>
+            <button class="suggestion" data-mode="create">
+              <strong>Imagine uma cena</strong><span>Crie uma composição vetorial offline</span>
+            </button>
+            <button class="suggestion" data-prompt="Me ajude a organizar uma ideia do começo ao fim.">
+              <strong>Comece uma ideia</strong><span>Escreva, planeje ou tire uma dúvida</span>
+            </button>
+            <button class="suggestion" data-mode="code">
+              <strong>Escreva um programa</strong><span>Gere arquivos em blocos e copie o código</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="conversation" id="conversation" aria-live="polite"></div>
+        <div class="conversation-bottom">
+          <button type="button" class="jump-to-bottom" id="jumpToBottom" aria-label="Ir para o final da conversa" title="Ir para a mensagem mais recente" hidden>↓</button>
+        </div>
+
+        <div class="composer-wrap">
+          <div class="voice-orb" id="voiceOrb" data-state="listening" role="status" aria-live="polite" hidden>
+            <span class="voice-orb-ball" aria-hidden="true"></span>
+            <span id="voiceOrbLabel">TÍZIA está ouvindo</span>
+          </div>
+          <div class="upload-preview" id="uploadPreview">
+            <img id="previewImage" alt="Prévia da imagem selecionada">
+            <div class="upload-info"><div class="upload-name" id="uploadName"></div><div class="upload-size" id="uploadSize"></div></div>
+            <button class="image-remove" id="removeImage" aria-label="Remover imagem">×</button>
+          </div>
+          <div class="live-research" id="liveResearch" role="status" aria-live="polite" hidden>
+            <span class="live-research-status" id="liveResearchStatus"></span>
+            <div class="live-research-results" id="liveResearchResults"></div>
+            <span class="live-research-note" id="liveResearchNote"></span>
+          </div>
+          <form class="composer" id="composer">
+            <div class="chat-mode-switch" role="group" aria-label="Modo de conversa">
+              <button type="button" class="chat-mode-button" id="normalChatMode" aria-pressed="true">Chat normal</button>
+              <button type="button" class="chat-mode-button" id="dramaChatMode" aria-pressed="false" title="Gera um episódio de roteiro estimado em até 2 minutos">Criar drama · 2 min</button>
+            </div>
+            <div class="video-settings" id="videoSettings" hidden>
+              <label class="video-setting" for="videoDuration">
+                Duração por episódio
+                <select id="videoDuration">
+                  <option value="30">30 segundos</option>
+                  <option value="60" selected>1 minuto</option>
+                  <option value="90">1 min 30 s</option>
+                  <option value="120">2 minutos (máximo)</option>
+                </select>
+              </label>
+              <label class="video-setting" for="videoOrientation">
+                Formato
+                <select id="videoOrientation">
+                  <option value="portrait" selected>Vertical · celular</option>
+                  <option value="landscape">Horizontal · cinema</option>
+                </select>
+              </label>
+              <span class="video-status" id="videoStatus" role="status" aria-live="polite">Verificando FFmpeg e bancos de vídeo...</span>
+            </div>
+            <textarea id="prompt" rows="1" aria-label="Escreva sua mensagem" placeholder="Pergunte alguma coisa..."></textarea>
+            <div class="composer-tools">
+              <button type="button" class="tool-button" id="uploadButton"><span class="tool-icon">＋</span><span class="tool-text">Adicionar imagem</span></button>
+              <button type="button" class="tool-button" id="searchButton"><span class="tool-icon">⌕</span><span class="tool-text">Pesquisar</span></button>
+              <button type="button" class="tool-button" id="codeButton"><span class="tool-icon">&lt;/&gt;</span><span class="tool-text">Programar</span></button>
+              <button type="button" class="tool-button" id="createButton"><span class="tool-icon">✧</span><span class="tool-text">Criar imagem</span></button>
+              <span class="tool-spacer"></span>
+              <button type="button" class="voice-button listen-pause" id="voiceListenButton" aria-pressed="false" title="Pausar o microfone; a voz da TÍZIA continuará ativa" hidden>
+                <svg class="voice-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 5 5 9H2v6h3l5 4V5Z"/><path d="m16 9 5 6m0-6-5 6"/></svg>
+                <span id="voiceListenButtonLabel">Pausar escuta</span>
+              </button>
+              <select class="voice-silence-setting" id="voiceSilenceDuration" aria-label="Tempo de silêncio para enviar a mensagem" title="Tempo de silêncio antes de enviar" hidden>
+                <option value="600">Pausa 0,6 s</option>
+                <option value="1000">Pausa 1 s</option>
+                <option value="1400" selected>Pausa 1,4 s</option>
+                <option value="2000">Pausa 2 s</option>
+                <option value="3000">Pausa 3 s</option>
+              </select>
+              <select class="provider-select" id="providerSelect" aria-label="Provedor de inteligência artificial" title="Automático prioriza o modelo local e usa um provedor conectado quando necessário">
+                <option value="auto">Automático</option>
+              </select>
+              <button type="button" class="think-button" id="thinkButton" aria-pressed="false" title="Ative para pedir uma resposta mais cuidadosa"><svg class="brain-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.3a3 3 0 0 0-5.7 1.2A3.1 3.1 0 0 0 4 10.7a3.4 3.4 0 0 0 1.1 5.8A3.2 3.2 0 0 0 8.3 20c1.4 0 2.5-.8 3.1-1.9.2-.4.3-.9.3-1.4V5.8c0-.5.1-1 .3-1.5Zm0 0a3 3 0 0 1 5.7 1.2 3.1 3.1 0 0 1 2.3 5.2 3.4 3.4 0 0 1-1.1 5.8 3.2 3.2 0 0 1-3.2 3.5c-1.4 0-2.5-.8-3.1-1.9-.2-.4-.3-.9-.3-1.4V5.8c0-.5-.1-1-.3-1.5Z"/><path d="M8 8.2c1.4 0 2.2.9 2.2 2M7.3 14c1.4 0 2.3.8 2.5 2m6.2-7.8c-1.4 0-2.2.9-2.2 2m2.9 3.8c-1.4 0-2.3.8-2.5 2"/></svg><span>Pensar</span></button>
+              <button type="button" class="voice-button voice-launch-button" id="voiceButton" aria-pressed="false" aria-label="Ativar conversa por voz" title="Ativar conversa por voz">
+                <svg class="voice-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/></svg>
+              </button>
+              <button type="submit" class="send-button" id="sendButton" aria-label="Enviar mensagem">↑</button>
+            </div>
+            <span class="provider-status" id="providerStatus" role="status" aria-live="polite">Automático: prioriza o modelo local; sem ele, usa o primeiro provedor conectado.</span>
+          </form>
+          <input class="hidden-input" type="file" id="imageInput" accept="image/*">
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status"></div>
+  <dialog class="confirm-dialog" id="confirmDialog" aria-labelledby="confirmTitle">
+    <div class="confirm-dialog-content">
+      <h2 id="confirmTitle">Tem certeza?</h2>
+      <p id="confirmMessage">Esta ação não poderá ser desfeita.</p>
+      <div class="confirm-dialog-actions">
+        <button type="button" class="confirm-dialog-button" id="confirmCancel">Cancelar</button>
+        <button type="button" class="confirm-dialog-button danger" id="confirmAccept">Apagar</button>
+      </div>
+    </div>
+  </dialog>
+  <script>
+    (() => {
+      const $ = (selector) => document.querySelector(selector);
+      const API_BASE = window.location.protocol === "file:"
+        ? "http://127.0.0.1:8765"
+        : new URL(".", window.location.href).pathname.replace(/\/$/, "");
+      const HISTORY_KEY = "tizia-conversations-v1";
+      const PROVIDER_KEY = "tizia-provider-v1";
+      const CHAT_MODE_KEY = "tizia-chat-mode-v1";
+      const conversation = $("#conversation");
+      const jumpToBottomButton = $("#jumpToBottom");
+      const welcome = $("#welcome");
+      const promptInput = $("#prompt");
+      const providerSelect = $("#providerSelect");
+      const providerStatus = $("#providerStatus");
+      const videoSettings = $("#videoSettings");
+      const videoStatus = $("#videoStatus");
+      const imageInput = $("#imageInput");
+      const preview = $("#uploadPreview");
+      const recentList = $("#recentList");
+      const clearHistoryButton = $("#clearHistory");
+      const toast = $("#toast");
+      const confirmDialog = $("#confirmDialog");
+      const confirmTitle = $("#confirmTitle");
+      const confirmMessage = $("#confirmMessage");
+      const confirmCancel = $("#confirmCancel");
+      const confirmAccept = $("#confirmAccept");
+      let conversations = [];
+      let activeConversationId = null;
+      let selectedImage = null;
+      let toastTimer;
+      let mode = "chat";
+      let chatMode = "chat";
+      let providerCatalog = [];
+      try {
+        chatMode = localStorage.getItem(CHAT_MODE_KEY) === "drama" ? "drama" : "chat";
+      } catch (error) {
+        console.error("Falha ao carregar o modo de conversa.", error);
+      }
+      let thinkingEnabled = false;
+      let voiceMode = false;
+      let voiceStarting = false;
+      let voicePaused = false;
+      let voiceListeningPaused = false;
+      let voiceSpeaking = false;
+      let voiceSpeechGeneration = 0;
+      let activeVoiceAudio = null;
+      let activeVoiceAudioUrl = null;
+      let activeStreamingSpeech = null;
+      let voiceStream = null;
+      let voiceAudioContext = null;
+      let voiceAnalyser = null;
+      let voiceAnalyserBuffer = null;
+      let voiceAudioSource = null;
+      let voiceAudioProcessor = null;
+      let voiceSilentGain = null;
+      let voiceAudioChunks = [];
+      let voicePreRollChunks = [];
+      let voiceAudioSampleCount = 0;
+      let voiceVadFrame = null;
+      let voiceVadActive = false;
+      let voiceCaptureActive = false;
+      let voiceCaptureGeneration = 0;
+      let liveResearchTimer = null;
+      let liveResearchController = null;
+      let liveResearchPromise = null;
+      let liveResearchPromiseQuery = "";
+      let liveResearchResult = null;
+      let liveResearchRequestId = 0;
+      let voiceLastSpeechAt = 0;
+      let voiceNoiseFloor = 0.003;
+      const VOICE_SILENCE_STORAGE_KEY = "tizia-voice-silence-ms";
+      const VOICE_ACTIVITY_FLOOR = 0.008;
+      const VOICE_PRE_ROLL_CHUNKS = 2;
+      const VOICE_CAPTURE_SAMPLE_RATE = 16_000;
+      const VOICE_MAX_SECONDS = 120;
+      const VOICE_RESULT_GRACE_MS = 350;
+      const voiceSilenceDuration = $("#voiceSilenceDuration");
+      let savedSilenceDuration = null;
+      try {
+        savedSilenceDuration = localStorage.getItem(VOICE_SILENCE_STORAGE_KEY);
+      } catch (error) {
+        console.error("Falha ao carregar o tempo de silêncio da voz.", error);
+      }
+      if ([...voiceSilenceDuration.options].some((option) => option.value === savedSilenceDuration)) {
+        voiceSilenceDuration.value = savedSilenceDuration;
+      }
+      voiceSilenceDuration.addEventListener("change", () => {
+        try {
+          localStorage.setItem(VOICE_SILENCE_STORAGE_KEY, voiceSilenceDuration.value);
+        } catch (error) {
+          console.error("Falha ao salvar o tempo de silêncio da voz.", error);
+          notify("Não consegui salvar esta preferência neste navegador.");
+        }
+      });
+
+      function notify(message) {
+        toast.textContent = message;
+        toast.classList.add("visible");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove("visible"), 4300);
+      }
+
+      function updateVoiceButton(label, title) {
+        const button = $("#voiceButton");
+        button.setAttribute("aria-pressed", String(voiceMode));
+        button.setAttribute("aria-label", `${label}. ${title}`);
+        button.title = title;
+      }
+
+      function updateComposerAction() {
+        const hasContent = Boolean(promptInput.value.trim() || selectedImage);
+        $("#voiceButton").hidden = hasContent;
+        $("#sendButton").hidden = !hasContent;
+      }
+
+      function updateVoiceListenButton() {
+        const button = $("#voiceListenButton");
+        button.hidden = !voiceMode;
+        voiceSilenceDuration.hidden = !voiceMode;
+        button.setAttribute("aria-pressed", String(voiceListeningPaused));
+        $("#voiceListenButtonLabel").textContent = voiceListeningPaused ? "Retomar escuta" : "Pausar escuta";
+        button.title = voiceListeningPaused
+          ? "Retomar o microfone; a voz da TÍZIA continua ativa"
+          : "Pausar o microfone; a voz da TÍZIA continuará ativa";
+      }
+
+      function updateVoiceOrb(state, label) {
+        const orb = $("#voiceOrb");
+        orb.dataset.state = state;
+        orb.hidden = !voiceMode;
+        const labels = {
+          listening: "Fale normalmente; uma pausa envia sua mensagem",
+          "user-speaking": "Você está falando",
+          processing: "TÍZIA está pensando",
+          "assistant-speaking": "TÍZIA está falando",
+          paused: "Microfone pausado · você ainda pode me ouvir"
+        };
+        $("#voiceOrbLabel").textContent = label || labels[state] || "";
+      }
+
+      function startVoiceRecognition() {
+        if (!voiceMode || voicePaused || voiceListeningPaused || voiceSpeaking || !voiceAudioProcessor) return;
+        voiceAudioChunks = [];
+        voicePreRollChunks = [];
+        voiceAudioSampleCount = 0;
+        voiceVadActive = false;
+        voiceCaptureActive = false;
+      }
+
+      function stopVoiceActivityMonitor() {
+        if (voiceVadFrame !== null) cancelAnimationFrame(voiceVadFrame);
+        voiceVadFrame = null;
+        voiceVadActive = false;
+        voiceCaptureActive = false;
+        voiceAudioChunks = [];
+        voicePreRollChunks = [];
+        voiceAudioSampleCount = 0;
+        voiceAnalyser = null;
+        voiceAnalyserBuffer = null;
+        if (voiceAudioProcessor) {
+          voiceAudioProcessor.onaudioprocess = null;
+          voiceAudioProcessor.disconnect();
+        }
+        voiceAudioProcessor = null;
+        if (voiceSilentGain) voiceSilentGain.disconnect();
+        voiceSilentGain = null;
+        if (voiceAudioSource) voiceAudioSource.disconnect();
+        voiceAudioSource = null;
+        if (voiceStream) {
+          voiceStream.getTracks().forEach((track) => track.stop());
+          voiceStream = null;
+        }
+        if (voiceAudioContext) {
+          const context = voiceAudioContext;
+          voiceAudioContext = null;
+          context.close().catch((error) => console.error("Falha ao fechar o monitor de voz.", error));
+        }
+      }
+
+      function monitorVoiceActivity() {
+        if (!voiceAnalyser || !voiceAnalyserBuffer) return;
+        voiceAnalyser.getFloatTimeDomainData(voiceAnalyserBuffer);
+        let energy = 0;
+        for (const sample of voiceAnalyserBuffer) energy += sample * sample;
+        const level = Math.sqrt(energy / voiceAnalyserBuffer.length);
+        const now = performance.now();
+        const activityThreshold = Math.max(
+          VOICE_ACTIVITY_FLOOR,
+          voiceNoiseFloor * (voiceVadActive ? 1.8 : 2.5)
+        );
+
+        if (!voiceMode || voicePaused || voiceListeningPaused || voiceSpeaking) {
+          voiceVadActive = false;
+          voiceCaptureActive = false;
+        } else if (level >= activityThreshold) {
+          if (!voiceVadActive) {
+            voiceAudioChunks = voicePreRollChunks;
+            voicePreRollChunks = [];
+            voiceCaptureActive = true;
+            updateVoiceOrb("user-speaking");
+          }
+          voiceVadActive = true;
+          voiceLastSpeechAt = now;
+        } else if (voiceVadActive) {
+          if (now - voiceLastSpeechAt >= Number(voiceSilenceDuration.value) + VOICE_RESULT_GRACE_MS) {
+            voiceVadActive = false;
+            void finishVoiceCapture();
+          }
+        } else {
+          voiceNoiseFloor = voiceNoiseFloor * 0.95 + Math.min(level, 0.08) * 0.05;
+        }
+        voiceVadFrame = requestAnimationFrame(monitorVoiceActivity);
+      }
+
+      function createVoiceWav(chunks, sourceSampleRate) {
+        const sourceLength = chunks.reduce((length, chunk) => length + chunk.length, 0);
+        const source = new Float32Array(sourceLength);
+        let offset = 0;
+        for (const chunk of chunks) {
+          source.set(chunk, offset);
+          offset += chunk.length;
+        }
+
+        const targetLength = Math.max(
+          1,
+          Math.round(source.length * VOICE_CAPTURE_SAMPLE_RATE / sourceSampleRate)
+        );
+        const pcm = new DataView(new ArrayBuffer(targetLength * 2));
+        for (let index = 0; index < targetLength; index++) {
+          const position = index * sourceSampleRate / VOICE_CAPTURE_SAMPLE_RATE;
+          const leftIndex = Math.min(Math.floor(position), source.length - 1);
+          const rightIndex = Math.min(leftIndex + 1, source.length - 1);
+          const fraction = position - leftIndex;
+          const sample = source[leftIndex] * (1 - fraction) + source[rightIndex] * fraction;
+          const value = Math.max(-1, Math.min(1, sample));
+          pcm.setInt16(index * 2, value < 0 ? value * 32768 : value * 32767, true);
+        }
+
+        const wav = new ArrayBuffer(44 + pcm.byteLength);
+        const header = new DataView(wav);
+        const writeAscii = (position, value) => {
+          for (let index = 0; index < value.length; index++) {
+            header.setUint8(position + index, value.charCodeAt(index));
+          }
+        };
+        writeAscii(0, "RIFF");
+        header.setUint32(4, 36 + pcm.byteLength, true);
+        writeAscii(8, "WAVE");
+        writeAscii(12, "fmt ");
+        header.setUint32(16, 16, true);
+        header.setUint16(20, 1, true);
+        header.setUint16(22, 1, true);
+        header.setUint32(24, VOICE_CAPTURE_SAMPLE_RATE, true);
+        header.setUint32(28, VOICE_CAPTURE_SAMPLE_RATE * 2, true);
+        header.setUint16(32, 2, true);
+        header.setUint16(34, 16, true);
+        writeAscii(36, "data");
+        header.setUint32(40, pcm.byteLength, true);
+        new Uint8Array(wav, 44).set(new Uint8Array(pcm.buffer));
+        return new Blob([wav], { type: "audio/wav" });
+      }
+
+      async function requestVoiceTranscription(audio) {
+        const path = "/api/voice/transcribe";
+        const headers = { "Content-Type": "audio/wav", "Accept": "application/json" };
+        let response;
+        try {
+          response = await fetch(`${API_BASE}${path}`, {
+            method: "POST",
+            headers,
+            body: audio
+          });
+          if (response.status === 404) {
+            response = await fetch(
+              `${API_BASE}/api.php?route=${encodeURIComponent(path)}`,
+              { method: "POST", headers, body: audio }
+            );
+          }
+        } catch (error) {
+          throw new Error("Não consegui acessar o reconhecimento local Sherpa-ONNX.");
+        }
+        let result;
+        try {
+          result = await response.json();
+        } catch (error) {
+          throw new Error("O reconhecimento local retornou uma resposta inválida.");
+        }
+        if (!response.ok) {
+          throw new Error(result.error || `O reconhecimento respondeu com erro ${response.status}.`);
+        }
+        if (typeof result.text !== "string") {
+          throw new Error("O reconhecimento local não retornou o texto da fala.");
+        }
+        return result.text.trim();
+      }
+
+      async function finishVoiceCapture() {
+        if (!voiceCaptureActive || !voiceMode || voicePaused || voiceListeningPaused) return;
+        const captureGeneration = voiceCaptureGeneration;
+        voiceCaptureActive = false;
+        voiceVadActive = false;
+        voicePaused = true;
+        const chunks = voiceAudioChunks;
+        voiceAudioChunks = [];
+        voicePreRollChunks = [];
+        voiceAudioSampleCount = 0;
+        updateVoiceOrb("processing", "TÍZIA está reconhecendo sua fala");
+        try {
+          const audio = createVoiceWav(chunks, voiceAudioContext.sampleRate);
+          const transcript = await requestVoiceTranscription(audio);
+          if (
+            captureGeneration !== voiceCaptureGeneration ||
+            !voiceMode ||
+            voiceListeningPaused
+          ) return;
+          if (!transcript) {
+            voicePaused = false;
+            updateVoiceOrb("listening");
+            startVoiceRecognition();
+            notify("Não consegui reconhecer essa fala. Tente novamente, mesmo com uma palavra só.");
+            return;
+          }
+          promptInput.value = transcript;
+          updateComposerAction();
+          $("#composer").requestSubmit();
+        } catch (error) {
+          if (captureGeneration !== voiceCaptureGeneration || !voiceMode) return;
+          console.error("Falha no reconhecimento de voz Sherpa-ONNX.", error);
+          voicePaused = false;
+          updateVoiceOrb("listening");
+          startVoiceRecognition();
+          notify(error.message);
+        }
+      }
+
+      async function requestTiziaAudio(text) {
+        const directUrl = `${API_BASE}/api/voice/synthesize`;
+        const payload = JSON.stringify({ text });
+        let response;
+        try {
+          response = await fetch(directUrl, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: payload
+          });
+          if (response.status === 404 && API_BASE) {
+            response = await fetch(
+              `${API_BASE}/api.php?route=${encodeURIComponent("/api/voice/synthesize")}`,
+              {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: payload
+              }
+            );
+          }
+        } catch (error) {
+          throw new Error("Não consegui acessar o sintetizador local da TÍZIA.");
+        }
+        if (!response.ok) {
+          let reason = "A voz local da TÍZIA não está instalada.";
+          try {
+            const data = await response.json();
+            if (data.error) reason = data.error;
+          } catch (error) {
+            console.error("Resposta inválida do sintetizador de voz.", error);
+          }
+          throw new Error(reason);
+        }
+        if (!response.headers.get("Content-Type")?.toLowerCase().startsWith("audio/wav")) {
+          throw new Error("O sintetizador não retornou um áudio WAV válido.");
+        }
+        return response.blob();
+      }
+
+      function stopTiziaAudio() {
+        voiceSpeechGeneration++;
+        if (activeVoiceAudio) {
+          activeVoiceAudio.pause();
+          activeVoiceAudio.src = "";
+          activeVoiceAudio = null;
+        }
+        if (activeVoiceAudioUrl) {
+          URL.revokeObjectURL(activeVoiceAudioUrl);
+          activeVoiceAudioUrl = null;
+        }
+      }
+
+      function stopStreamingSpeech() {
+        activeStreamingSpeech?.abort();
+      }
+
+      function prepareSpeechText(text) {
+        const cleaned = text
+          .replace(/```[\s\S]*?```/g, " Bloco de código omitido na leitura. ")
+          .replace(/\[([^\]]+)\]\(https?:\/\/[^)]+\)/g, "$1")
+          .replace(/https?:\/\/\S+/g, "")
+          .replace(/[`*_#>]/g, "")
+          .trim();
+        return cleaned;
+      }
+
+      async function speakAssistantResponse(text) {
+        if (!voiceMode) return;
+        const speechText = prepareSpeechText(text);
+        if (!speechText) return;
+
+        stopTiziaAudio();
+        const generation = voiceSpeechGeneration;
+        voiceSpeaking = true;
+        updateVoiceOrb("processing", "Preparando a voz da TÍZIA");
+
+        try {
+          const blob = await requestTiziaAudio(speechText);
+          if (generation !== voiceSpeechGeneration || !voiceMode) return;
+          const audioUrl = URL.createObjectURL(blob);
+          const audio = new Audio(audioUrl);
+          activeVoiceAudioUrl = audioUrl;
+          activeVoiceAudio = audio;
+          updateVoiceOrb("assistant-speaking", "TÍZIA está falando");
+          updateVoiceButton("Falando...", "A TÍZIA está falando com sua voz local");
+          try {
+            await new Promise((resolve, reject) => {
+              audio.addEventListener("ended", resolve, { once: true });
+              audio.addEventListener("error", () => reject(new Error("O áudio não pôde ser reproduzido.")), { once: true });
+              audio.play().catch(reject);
+            });
+          } finally {
+            URL.revokeObjectURL(audioUrl);
+            if (activeVoiceAudioUrl === audioUrl) activeVoiceAudioUrl = null;
+            if (activeVoiceAudio === audio) activeVoiceAudio = null;
+          }
+          if (generation !== voiceSpeechGeneration || !voiceMode) return;
+        } catch (error) {
+          if (generation === voiceSpeechGeneration) {
+            console.error("Falha na reprodução da voz local da TÍZIA.", error);
+            notify(`${error.message} Execute motor\\instalar-voz-tizia.bat na VPS e reinicie o motor.`);
+          }
+        } finally {
+          if (generation !== voiceSpeechGeneration) return;
+          voiceSpeaking = false;
+          activeStreamingSpeech = null;
+          if (voiceMode) {
+            updateVoiceButton("Voz ligada", "Desativar conversa por voz");
+            updateVoiceOrb(voiceListeningPaused ? "paused" : voicePaused ? "processing" : "listening");
+          }
+          startVoiceRecognition();
+        }
+      }
+
+      function startStreamingSpeech() {
+        if (!voiceMode) return null;
+        stopTiziaAudio();
+        const generation = voiceSpeechGeneration;
+        let responseText = "";
+        let closed = false;
+        voiceSpeaking = true;
+        updateVoiceOrb("processing", "Preparando a voz junto com a resposta");
+
+        const session = {
+          push: (text) => {
+            if (generation === voiceSpeechGeneration && voiceMode && !closed) {
+              responseText += text;
+            }
+          },
+          finish: () => {
+            closed = true;
+            if (generation !== voiceSpeechGeneration || !voiceMode) return Promise.resolve();
+            return speakAssistantResponse(responseText);
+          },
+          abort: () => {
+            closed = true;
+            responseText = "";
+            if (generation === voiceSpeechGeneration) {
+              stopTiziaAudio();
+              voiceSpeaking = false;
+              activeStreamingSpeech = null;
+              if (voiceMode) {
+                updateVoiceOrb(voiceListeningPaused ? "paused" : "listening");
+                startVoiceRecognition();
+              }
+            }
+          }
+        };
+        activeStreamingSpeech = session;
+        return session;
+      }
+
+      async function toggleVoiceMode() {
+        if (voiceMode) {
+          voiceMode = false;
+          voicePaused = false;
+          voiceListeningPaused = false;
+          voiceSpeaking = false;
+          voiceCaptureGeneration++;
+          stopStreamingSpeech();
+          stopTiziaAudio();
+          stopVoiceActivityMonitor();
+          updateVoiceButton("Voz", "Ativar conversa por voz");
+          updateVoiceListenButton();
+          updateVoiceOrb("off");
+          notify("Modo voz desligado.");
+          return;
+        }
+
+        if (voiceStarting) return;
+        if (!window.isSecureContext && location.hostname !== "localhost" && location.hostname !== "127.0.0.1") {
+          notify("O modo voz precisa de uma conexão segura HTTPS e da permissão para usar o microfone.");
+          return;
+        }
+
+        if (!navigator.mediaDevices?.getUserMedia) {
+          notify("Este navegador não disponibiliza acesso ao microfone. Abra a TÍZIA no Chrome ou Edge atualizado.");
+          return;
+        }
+
+        voiceStarting = true;
+        const voiceButton = $("#voiceButton");
+        voiceButton.disabled = true;
+        let stream;
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        } catch (error) {
+          voiceButton.disabled = false;
+          if (error.name === "NotFoundError" || error.name === "DevicesNotFoundError") {
+            notify("Não encontrei um microfone neste dispositivo. Conecte ou habilite um microfone e tente novamente.");
+          } else if (error.name === "NotAllowedError" || error.name === "PermissionDeniedError" || error.name === "SecurityError") {
+            notify("O acesso ao microfone foi bloqueado. Permita o microfone nas configurações do site e tente novamente.");
+          } else {
+            console.error("Falha ao verificar o microfone.", error);
+            notify(`Não consegui abrir o microfone (${error.name || "erro desconhecido"}). Confira o dispositivo e as permissões.`);
+          }
+          voiceStarting = false;
+          return;
+        }
+
+        const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextConstructor) {
+          stream.getTracks().forEach((track) => track.stop());
+          voiceButton.disabled = false;
+          voiceStarting = false;
+          notify("Este navegador não oferece análise de áudio para detectar pausas. Atualize o Chrome ou Edge.");
+          return;
+        }
+        try {
+          voiceStream = stream;
+          try {
+            voiceAudioContext = new AudioContextConstructor({ sampleRate: VOICE_CAPTURE_SAMPLE_RATE });
+          } catch (error) {
+            voiceAudioContext = new AudioContextConstructor();
+          }
+          await voiceAudioContext.resume();
+          voiceAnalyser = voiceAudioContext.createAnalyser();
+          voiceAnalyser.fftSize = 1024;
+          voiceAnalyser.smoothingTimeConstant = 0.2;
+          voiceAnalyserBuffer = new Float32Array(voiceAnalyser.fftSize);
+          voiceAudioSource = voiceAudioContext.createMediaStreamSource(voiceStream);
+          voiceAudioSource.connect(voiceAnalyser);
+          voiceAudioProcessor = voiceAudioContext.createScriptProcessor(4096, 1, 1);
+          voiceSilentGain = voiceAudioContext.createGain();
+          voiceSilentGain.gain.value = 0;
+          voiceAudioProcessor.onaudioprocess = (event) => {
+            if (!voiceMode || voicePaused || voiceListeningPaused || voiceSpeaking) return;
+            const samples = new Float32Array(event.inputBuffer.getChannelData(0));
+            if (voiceVadActive || voiceCaptureActive) {
+              voiceAudioChunks.push(samples);
+              voiceAudioSampleCount += samples.length;
+              if (voiceAudioSampleCount > voiceAudioContext.sampleRate * VOICE_MAX_SECONDS) {
+                voiceVadActive = false;
+                void finishVoiceCapture();
+                notify("A captura atingiu o limite de 120 segundos; processando a fala.");
+              }
+            } else {
+              voicePreRollChunks.push(samples);
+              if (voicePreRollChunks.length > VOICE_PRE_ROLL_CHUNKS) {
+                voicePreRollChunks.shift();
+              }
+            }
+          };
+          voiceAudioSource.connect(voiceAudioProcessor);
+          voiceAudioProcessor.connect(voiceSilentGain);
+          voiceSilentGain.connect(voiceAudioContext.destination);
+        } catch (error) {
+          stopVoiceActivityMonitor();
+          voiceButton.disabled = false;
+          voiceStarting = false;
+          console.error("Falha ao iniciar a detecção de atividade de voz.", error);
+          notify("Não consegui iniciar a detecção de voz. Confira o microfone e tente novamente.");
+          return;
+        }
+
+        voiceMode = true;
+        voicePaused = false;
+        voiceListeningPaused = false;
+        voiceVadActive = false;
+        updateVoiceButton("Voz ligada", "Desativar conversa por voz");
+        updateVoiceListenButton();
+        updateVoiceOrb("listening");
+        voiceButton.disabled = false;
+        voiceStarting = false;
+        voiceVadFrame = requestAnimationFrame(monitorVoiceActivity);
+        notify("Escuta ligada. Fale normalmente; quando você fizer uma pausa, a mensagem será enviada. Não vou falar até receber sua mensagem.");
+        startVoiceRecognition();
+      }
+
+      function toggleVoiceListening() {
+        if (!voiceMode) return;
+        voiceListeningPaused = !voiceListeningPaused;
+        voiceCaptureGeneration++;
+        voiceVadActive = false;
+        voiceCaptureActive = false;
+        voiceAudioChunks = [];
+        voicePreRollChunks = [];
+        voiceAudioSampleCount = 0;
+        if (voiceListeningPaused) {
+          updateVoiceOrb(voiceSpeaking ? "assistant-speaking" : "paused");
+          notify("Microfone pausado. A TÍZIA ainda pode falar; retome a escuta quando quiser.");
+        } else {
+          if (!voiceSpeaking) voicePaused = false;
+          updateVoiceOrb(voiceSpeaking ? "assistant-speaking" : "listening");
+          startVoiceRecognition();
+          notify("Microfone retomado. Fale normalmente; uma pausa envia a mensagem.");
+        }
+        updateVoiceListenButton();
+      }
+
+      function confirmAction(title, message, acceptLabel) {
+        confirmTitle.textContent = title;
+        confirmMessage.textContent = message;
+        confirmAccept.textContent = acceptLabel;
+        confirmDialog.showModal();
+        return new Promise((resolve) => {
+          const finish = (accepted) => {
+            confirmDialog.close();
+            confirmCancel.removeEventListener("click", cancel);
+            confirmAccept.removeEventListener("click", accept);
+            resolve(accepted);
+          };
+          const cancel = () => finish(false);
+          const accept = () => finish(true);
+          confirmCancel.addEventListener("click", cancel);
+          confirmAccept.addEventListener("click", accept);
+          confirmDialog.addEventListener("cancel", cancel, { once: true });
+        });
+      }
+
+      function saveConversations() {
+        conversations = conversations
+          .filter((item) => item.messages.length > 0)
+          .sort((left, right) => right.updatedAt - left.updatedAt)
+          .slice(0, 40);
+        try {
+          localStorage.setItem(HISTORY_KEY, JSON.stringify(conversations));
+          renderRecent();
+        } catch (error) {
+          notify("Não consegui salvar as conversas neste navegador. Confira o espaço disponível.");
+          console.error("Falha ao salvar o histórico local da TÍZIA.", error);
+        }
+      }
+
+      function loadConversations() {
+        try {
+          const stored = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
+          if (!Array.isArray(stored)) throw new Error("Formato de histórico inválido.");
+          conversations = stored.filter((item) =>
+            item && typeof item.id === "string" && Array.isArray(item.messages)
+          );
+          conversations.sort((left, right) => right.updatedAt - left.updatedAt);
+        } catch (error) {
+          conversations = [];
+          notify("O histórico salvo neste navegador não pôde ser lido.");
+          console.error("Falha ao ler o histórico local da TÍZIA.", error);
+        }
+      }
+
+      function activeConversation() {
+        return conversations.find((item) => item.id === activeConversationId) || null;
+      }
+
+      function ensureConversation(firstMessage = "") {
+        let current = activeConversation();
+        if (!current) {
+          current = {
+            id: globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+            title: "Nova conversa",
+            createdAt: Date.now(),
+            updatedAt: Date.now(),
+            messages: [],
+            think: thinkingEnabled,
+            chatMode
+          };
+          conversations.unshift(current);
+          activeConversationId = current.id;
+        }
+        if (!current.messages.length && firstMessage) {
+          current.title = firstMessage.replace(/\s+/g, " ").slice(0, 42);
+          if (firstMessage.length > 42) current.title += "…";
+        }
+        return current;
+      }
+
+      function renderRecent() {
+        recentList.replaceChildren();
+        clearHistoryButton.disabled = conversations.length === 0;
+
+        const now = new Date();
+        const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+        const yesterday = today - 24 * 60 * 60 * 1000;
+        const groups = [
+          { label: "Hoje", items: [] },
+          { label: "Ontem", items: [] },
+          { label: "Anteriores", items: [] }
+        ];
+
+        conversations.forEach((item) => {
+          const timestamp = Number(item.updatedAt) || 0;
+          if (timestamp >= today) groups[0].items.push(item);
+          else if (timestamp >= yesterday) groups[1].items.push(item);
+          else groups[2].items.push(item);
+        });
+
+        groups.forEach((group) => {
+          if (!group.items.length) return;
+          const groupElement = document.createElement("div");
+          groupElement.className = "history-group";
+
+          const label = document.createElement("div");
+          label.className = "history-group-label";
+          label.textContent = group.label;
+          groupElement.append(label);
+
+          group.items.forEach((item) => {
+            const row = document.createElement("div");
+            row.className = "history-row";
+
+            const openButton = document.createElement("button");
+            openButton.type = "button";
+            openButton.className = "history-button";
+            openButton.textContent = `✳  ${item.title || "Nova conversa"}`;
+            openButton.title = item.title || "Nova conversa";
+            openButton.setAttribute("aria-current", String(item.id === activeConversationId));
+            openButton.addEventListener("click", () => openConversation(item.id));
+
+            const deleteButton = document.createElement("button");
+            deleteButton.type = "button";
+            deleteButton.className = "delete-history";
+            deleteButton.innerHTML = "&#215;";
+            deleteButton.setAttribute("aria-label", `Apagar conversa: ${item.title || "Nova conversa"}`);
+            deleteButton.title = "Apagar conversa";
+            deleteButton.addEventListener("click", (event) => {
+              event.stopPropagation();
+              deleteConversation(item.id);
+            });
+
+            row.append(openButton, deleteButton);
+            groupElement.append(row);
+          });
+
+          recentList.append(groupElement);
+        });
+      }
+
+      async function deleteConversation(id) {
+        const target = conversations.find((item) => item.id === id);
+        if (!target) return;
+        const accepted = await confirmAction(
+          "Apagar esta conversa?",
+          `Deseja apagar "${target.title || "Nova conversa"}"? Esta conversa será removida deste navegador.`,
+          "Apagar conversa"
+        );
+        if (!accepted) return;
+
+        conversations = conversations.filter((item) => item.id !== id);
+        if (activeConversationId === id) {
+          activeConversationId = null;
+          conversation.replaceChildren();
+          welcome.hidden = false;
+          promptInput.value = "";
+          updateComposerAction();
+        }
+        saveConversations();
+        notify("Conversa apagada.");
+      }
+
+      async function clearAllConversations() {
+        if (!conversations.length) return;
+        const accepted = await confirmAction(
+          "Apagar todas as conversas?",
+          `Tem certeza? Todas as ${conversations.length} conversas recentes serão removidas deste navegador. Esta ação não pode ser desfeita.`,
+          "Apagar todas"
+        );
+        if (!accepted) return;
+
+        conversations = [];
+        activeConversationId = null;
+        conversation.replaceChildren();
+        welcome.hidden = false;
+        promptInput.value = "";
+        localStorage.removeItem(HISTORY_KEY);
+        renderRecent();
+        notify("Todas as conversas foram apagadas.");
+        }
+
+      function showConversation() {
+        welcome.hidden = conversation.childElementCount > 0;
+        updateJumpToBottom();
+      }
+
+      function updateJumpToBottom() {
+        const distanceFromBottom = conversation.scrollHeight - conversation.scrollTop - conversation.clientHeight;
+        jumpToBottomButton.hidden = conversation.scrollHeight <= conversation.clientHeight + 8
+          || distanceFromBottom <= 100;
+      }
+
+      function scrollConversationToBottom(behavior = "smooth") {
+        conversation.scrollTo({ top: conversation.scrollHeight, behavior });
+        jumpToBottomButton.hidden = true;
+      }
+
+      function renderSources(container, sources) {
+        if (!Array.isArray(sources) || !sources.length) return;
+        const note = document.createElement("span");
+        note.className = "message-status";
+        note.append(document.createTextNode("Fontes: "));
+        sources.forEach((source, index) => {
+          if (index) note.append(document.createTextNode(" · "));
+          const item = document.createElement("span");
+          if (source.url) {
+            const link = document.createElement("a");
+            link.href = source.url;
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+            link.textContent = source.title;
+            item.append(link);
+          } else {
+            item.append(document.createTextNode(source.title));
+          }
+          if (source.reliability_label) {
+            const quality = document.createElement("span");
+            quality.className = "source-quality";
+            quality.textContent = source.reliability_label;
+            item.append(document.createTextNode(" "), quality);
+          }
+          note.append(item);
+        });
+        container.append(note);
+      }
+
+      function renderCodeBlock(container, block) {
+        const card = document.createElement("section");
+        card.className = "code-card";
+        const header = document.createElement("div");
+        header.className = "code-card-head";
+        const label = document.createElement("span");
+        label.className = "code-file-name";
+        label.textContent = block.filename || block.language || "Código";
+        const actions = document.createElement("div");
+        actions.className = "code-actions";
+        const copyButton = document.createElement("button");
+        copyButton.type = "button";
+        copyButton.className = "code-action";
+        copyButton.textContent = "Copiar código";
+        copyButton.addEventListener("click", async () => {
+          try {
+            await navigator.clipboard.writeText(block.code);
+            notify("Código copiado.");
+          } catch (error) {
+            notify("Não consegui copiar automaticamente. Selecione o código e copie manualmente.");
+            console.error("Falha ao copiar código.", error);
+          }
+        });
+        actions.append(copyButton);
+        header.append(label, actions);
+        const pre = document.createElement("pre");
+        pre.className = "code-output";
+        const code = document.createElement("code");
+        code.textContent = block.code;
+        pre.append(code);
+        card.append(header, pre);
+        container.append(card);
+      }
+
+      function renderMessage(entry) {
+        const message = document.createElement("div");
+        message.className = `message ${entry.role === "user" ? "user" : "assistant"}`;
+        message.append(document.createTextNode(entry.content || ""));
+        if (entry.image?.data_url) {
+          const image = document.createElement("img");
+          image.className = "generated-image";
+          image.src = entry.image.data_url;
+          image.alt = "Imagem criada pela TÍZIA";
+          message.append(image);
+        }
+        if (entry.video && typeof entry.video.download_url === "string") {
+          const video = document.createElement("video");
+          video.className = "message-video";
+          video.controls = true;
+          video.playsInline = true;
+          video.src = videoDownloadHref(entry.video.download_url);
+          video.setAttribute("aria-label", "Vídeo montado pela TÍZIA");
+          message.append(video);
+          const download = document.createElement("a");
+          download.className = "video-download";
+          download.href = video.src;
+          download.download = typeof entry.video.filename === "string" ? entry.video.filename : "tizia-video.mp4";
+          download.textContent = "Baixar vídeo MP4";
+          message.append(download);
+          if (Array.isArray(entry.video.sources)) {
+            entry.video.sources.forEach((source) => {
+              if (!source || typeof source.url !== "string" || !/^https:\/\/(?:www\.)?(?:pexels\.com|pixabay\.com)\//i.test(source.url)) return;
+              const credit = document.createElement("a");
+              credit.href = source.url;
+              credit.target = "_blank";
+              credit.rel = "noopener noreferrer";
+              credit.textContent = `Crédito: ${source.creator || source.provider || "Banco de vídeo"}`;
+              credit.className = "video-download";
+              message.append(credit);
+            });
+          }
+        }
+        if (Array.isArray(entry.blocks)) {
+          entry.blocks.forEach((block) => renderCodeBlock(message, block));
+        }
+        renderSources(message, entry.sources);
+        const current = activeConversation();
+        if (
+          entry.role === "assistant" &&
+          entry.drama === true &&
+          current?.messages[current.messages.length - 1] === entry
+        ) {
+          const continueButton = document.createElement("button");
+          continueButton.type = "button";
+          continueButton.className = "drama-continue";
+          continueButton.textContent = "Continuar a história";
+          continueButton.addEventListener("click", () => {
+            setChatMode("drama");
+            promptInput.value = "Continue a história com o próximo episódio, mantendo a continuidade. O episódio deve ter no máximo 2 minutos.";
+            updateComposerAction();
+            $("#composer").requestSubmit();
+          });
+          message.append(continueButton);
+        }
+        conversation.append(message);
+        return message;
+      }
+
+      function addMessage(text, kind = "assistant", details = {}) {
+        const shouldSpeak = kind === "assistant" && details.speak !== false;
+        const { speak, ...messageDetails } = details;
+        if (kind === "user") {
+          conversation.querySelectorAll(".drama-continue").forEach((button) => button.remove());
+        }
+        const current = ensureConversation(kind === "user" ? text : "");
+        const entry = { role: kind, content: text, ...messageDetails };
+        current.messages.push(entry);
+        current.updatedAt = Date.now();
+        saveConversations();
+        const message = renderMessage(entry);
+        showConversation();
+        scrollConversationToBottom();
+        if (shouldSpeak) {
+          void speakAssistantResponse(text);
+        }
+        return message;
+      }
+
+      function openConversation(id) {
+        const target = conversations.find((item) => item.id === id);
+        if (!target) return;
+        activeConversationId = target.id;
+        conversation.replaceChildren();
+        target.messages.forEach(renderMessage);
+        scrollConversationToBottom("auto");
+        thinkingEnabled = Boolean(target.think);
+        $("#thinkButton").setAttribute("aria-pressed", String(thinkingEnabled));
+        setChatMode(target.chatMode === "drama" ? "drama" : "chat");
+        showConversation();
+        renderRecent();
+      }
+
+      function addThinkingMessage() {
+        showConversation();
+        const message = document.createElement("div");
+        message.className = "message assistant";
+        const indicator = document.createElement("span");
+        indicator.className = "thinking-indicator";
+        const spinner = document.createElement("span");
+        spinner.className = "thinking-spinner";
+        spinner.setAttribute("aria-hidden", "true");
+        const label = document.createElement("span");
+        label.textContent = thinkingEnabled ? "Pensando com cuidado..." : "TÍZIA está pensando...";
+        indicator.append(spinner, label);
+        message.append(indicator);
+        conversation.append(message);
+        scrollConversationToBottom();
+        return message;
+      }
+
+      function setMode(nextMode) {
+        mode = nextMode;
+        videoSettings.hidden = mode !== "video";
+        document.querySelectorAll(".nav-button").forEach((button) => {
+          button.classList.toggle("active", button.dataset.mode === mode);
+        });
+        const hints = {
+          chat: chatMode === "drama"
+            ? "Descreva a história ou peça o próximo episódio..."
+            : "Pergunte alguma coisa...",
+          search: "O que você quer pesquisar na internet?",
+          code: "Descreva o programa ou arquivo que você quer criar...",
+          image: "Envie uma imagem e diga o que quer descobrir...",
+          create: "Descreva a imagem que você quer criar...",
+          video: "Descreva o vídeo ou episódio que quer montar com clipes de banco..."
+        };
+        promptInput.placeholder = hints[mode];
+        if (mode === "image") imageInput.click();
+        if (mode === "video") {
+          videoSettings.hidden = false;
+          loadVideoStatus();
+        }
+        if (mode === "create" || mode === "search" || mode === "code") promptInput.focus();
+      }
+
+      function videoDownloadHref(path) {
+        if (window.location.protocol === "file:") return `${API_BASE}${path}`;
+        if (API_BASE && API_BASE !== "/") {
+          return `${API_BASE}/api.php?route=${encodeURIComponent(path)}`;
+        }
+        return path;
+      }
+
+      async function loadVideoStatus() {
+        videoStatus.textContent = "Verificando FFmpeg e bancos de vídeo...";
+        const path = "/api/video/providers";
+        try {
+          let response = await fetch(`${API_BASE}${path}`, { headers: { Accept: "application/json" } });
+          if (response.status === 404) {
+            response = await fetch(
+              `${API_BASE}/api.php?route=${encodeURIComponent(path)}`,
+              { headers: { Accept: "application/json" } }
+            );
+          }
+          if (!response.ok) throw new Error(`O motor respondeu com erro ${response.status}.`);
+          const data = await response.json();
+          const providers = data.providers;
+          if (!providers || typeof providers !== "object") throw new Error("Estado de vídeo inválido.");
+          const sources = [];
+          if (providers.pexels_configured) sources.push("Pexels");
+          if (providers.pixabay_configured) sources.push("Pixabay");
+          const requirements = [];
+          if (!providers.ffmpeg_available) requirements.push("FFmpeg não instalado");
+          if (!sources.length) requirements.push("configure chave Pexels ou Pixabay no motor");
+          const duration = Number.isInteger(providers.max_duration_seconds)
+            ? providers.max_duration_seconds
+            : 120;
+          videoStatus.textContent = requirements.length
+            ? `${requirements.join(" · ")}. O episódio é limitado a ${duration} s.`
+            : `Pronto: ${sources.join(" + ")} · episódios de até ${duration} s. Montagem sem narração nesta etapa.`;
+        } catch (error) {
+          videoStatus.textContent = "Não consegui verificar os requisitos. Reinicie o motor para atualizar o estado.";
+          console.error("Falha ao verificar o Estúdio de vídeo.", error);
+        }
+      }
+
+      function setChatMode(nextMode) {
+        chatMode = nextMode === "drama" ? "drama" : "chat";
+        $("#normalChatMode").setAttribute("aria-pressed", String(chatMode === "chat"));
+        $("#dramaChatMode").setAttribute("aria-pressed", String(chatMode === "drama"));
+        if (mode !== "chat") setMode("chat");
+        else promptInput.placeholder = chatMode === "drama"
+          ? "Descreva a história ou peça o próximo episódio..."
+          : "Pergunte alguma coisa...";
+        const current = activeConversation();
+        if (current) {
+          current.chatMode = chatMode;
+          saveConversations();
+        }
+        try {
+          localStorage.setItem(CHAT_MODE_KEY, chatMode);
+        } catch (error) {
+          console.error("Falha ao salvar o modo de conversa.", error);
+          notify("Não consegui salvar o modo de conversa neste navegador.");
+        }
+      }
+
+      function classifyRequest(text) {
+        if (mode !== "chat" || chatMode === "drama") return;
+        if (/^\s*(?:pesquise|pesquisar|procure|buscar|busque|pesquisa)\b/i.test(text)) {
+          setMode("search");
+          return;
+        }
+        const explicitImageRequest = /\b(?:crie|criar|gera|gerar|desenha|desenhar|desenhe|ilustre)\b.{0,40}\b(?:imagem|foto|ilustração|ilustracao|desenho|arte)\b|\b(?:imagem|foto|ilustração|ilustracao|desenho|arte)\s+de\b/i.test(text);
+        const codingAction = /\b(?:programe|programar|programação|programacao|codifique|código|codigo|crie|cria|criar|gere|gera|gerar|escreva|escrever|faça|faz|fazer|construa|construir|implemente|implementar|corrija|corrige|corrigir|conserte|conserta|consertar|depure|depurar|debugue|debugar)\b/i.test(text);
+        const codeObject = /\b(?:programa|script|arquivo|página web|pagina web|site|aplicativo|app|função|funcao|classe|bug|código|codigo|html|css)\b/i.test(text);
+        const programmingLanguage = /\b(?:python|javascript|typescript|php|java|c\+\+|c#|kotlin|swift|sql|lua|pawn|react|node\.?js|dart|golang|go|rust|ruby|html|css)\b/i.test(text);
+        const standaloneVisualDescription = /^(?:um|uma)\s+(?:homem|mulher|pessoa|menino|menina|garoto|garota|personagem|gato|cachorro|cão|cavalo|pássaro|passaro|casa|paisagem|cidade|floresta|carro|robô|robo|logo|logotipo)\b/i.test(text.trim())
+          && !/[?!]/.test(text);
+        if (explicitImageRequest || standaloneVisualDescription) {
+          setMode("create");
+        } else if (codingAction && (codeObject || programmingLanguage)) {
+          setMode("code");
+        }
+      }
+
+      function formatBytes(bytes) {
+        if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+        return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+      }
+
+      function loadImage(file) {
+        if (!file || !file.type.startsWith("image/")) {
+          notify("Escolha um arquivo de imagem válido.");
+          return;
+        }
+        if (file.size > 12 * 1024 * 1024) {
+          notify("A imagem precisa ter menos de 12 MB.");
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+          selectedImage = { file, dataUrl: reader.result };
+          updateComposerAction();
+          $("#previewImage").src = reader.result;
+          $("#uploadName").textContent = file.name;
+          $("#uploadSize").textContent = formatBytes(file.size);
+          preview.classList.add("visible");
+          mode = "image";
+          document.querySelectorAll(".nav-button").forEach((button) => {
+            button.classList.toggle("active", button.dataset.mode === mode);
+          });
+          promptInput.placeholder = "O que você quer saber sobre esta imagem?";
+          promptInput.focus();
+        };
+        reader.onerror = () => notify("Não foi possível abrir essa imagem.");
+        reader.readAsDataURL(file);
+      }
+
+      async function loadProviders() {
+        const path = "/api/providers";
+        let response = await fetch(`${API_BASE}${path}`, { headers: { Accept: "application/json" } });
+        if (response.status === 404) {
+          response = await fetch(
+            `${API_BASE}/api.php?route=${encodeURIComponent(path)}`,
+            { headers: { Accept: "application/json" } }
+          );
+        }
+        if (!response.ok) throw new Error(`O motor respondeu com erro ${response.status}.`);
+        const data = await response.json();
+        if (!Array.isArray(data.providers)) throw new Error("A lista de provedores retornou um formato inválido.");
+
+        providerCatalog = data.providers.filter((provider) =>
+          provider && typeof provider.id === "string" && typeof provider.label === "string"
+        );
+        const automaticProvider = providerCatalog.find((provider) => provider.automatic === true);
+        providerSelect.replaceChildren(new Option(
+          automaticProvider ? `Automático · ${automaticProvider.label}` : "Automático · sem modelo",
+          "auto"
+        ));
+        for (const provider of providerCatalog) {
+          const configured = provider.configured === true;
+          const model = typeof provider.model === "string" ? provider.model : "";
+          const option = new Option(
+            `${provider.label}${provider.automatic ? " · Automático" : ""}${configured ? " · conectado" : " · não conectado"}`,
+            provider.id
+          );
+          option.disabled = !configured;
+          option.title = model ? `Modelo: ${model}` : provider.label;
+          providerSelect.add(option);
+        }
+
+        let savedProvider = "auto";
+        try {
+          savedProvider = localStorage.getItem(PROVIDER_KEY) || "auto";
+        } catch (error) {
+          console.error("Não foi possível ler o provedor salvo da TÍZIA.", error);
+        }
+        const savedOption = Array.from(providerSelect.options)
+          .find((option) => option.value === savedProvider && !option.disabled);
+        providerSelect.value = savedOption ? savedProvider : "auto";
+        updateProviderStatus();
+      }
+
+      function updateProviderStatus() {
+        const selected = providerSelect.value;
+        if (selected === "auto") {
+          const automaticProvider = providerCatalog.find((provider) => provider.automatic === true);
+          providerStatus.textContent = automaticProvider
+            ? `Automático usa ${automaticProvider.label} (${automaticProvider.model}). Sem fallback silencioso se falhar.`
+            : "Nenhum modelo conectado. Configure um provedor e reinicie o motor.";
+          return;
+        }
+        const provider = providerCatalog.find((item) => item.id === selected);
+        if (!provider) {
+          providerStatus.textContent = "Não foi possível confirmar o estado deste provedor.";
+        } else if (selected === "local") {
+          providerStatus.textContent = `${provider.label} · ${provider.model}.`;
+        } else {
+          providerStatus.textContent = `${provider.label} · ${provider.model}. Mensagens enviadas ao provedor; o uso pode ser cobrado.`;
+        }
+      }
+
+      async function requestJson(path, payload, { signal } = {}) {
+        for (let attempt = 0; attempt < 2; attempt++) {
+          let response;
+          const directUrl = `${API_BASE}${path}`;
+          const phpUrl = `${API_BASE}/api.php?route=${encodeURIComponent(path)}`;
+          try {
+            response = await fetch(directUrl, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(payload),
+              signal
+            });
+            if (response.status === 404 && API_BASE) {
+              response = await fetch(phpUrl, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload),
+                signal
+              });
+            }
+          } catch (error) {
+            if (signal?.aborted || signal) throw error;
+            if (attempt === 0) {
+              await new Promise((resolve) => setTimeout(resolve, 1500));
+              continue;
+            }
+            throw new Error("A TÍZIA está iniciando. Aguarde alguns segundos e envie novamente.");
+          }
+          let data;
+          try {
+            data = await response.json();
+          } catch (error) {
+            throw new Error("O motor Python retornou uma resposta inválida.");
+          }
+          if (!response.ok) {
+            throw new Error(data.error || `O motor respondeu com erro ${response.status}.`);
+          }
+          return data;
+        }
+        throw new Error("Não foi possível alcançar a TÍZIA.");
+      }
+
+      async function requestChatStream(payload, onToken) {
+        const path = "/api/chat/stream";
+        const headers = { "Content-Type": "application/json", "Accept": "text/event-stream" };
+        const body = JSON.stringify(payload);
+        let response;
+        try {
+          response = await fetch(`${API_BASE}${path}`, { method: "POST", headers, body });
+          if (response.status === 404) {
+            response = await fetch(
+              `${API_BASE}/api.php?route=${encodeURIComponent(path)}`,
+              { method: "POST", headers, body }
+            );
+          }
+        } catch (error) {
+          throw new Error("A TÍZIA está iniciando. Aguarde alguns segundos e envie novamente.");
+        }
+
+        if (!response.ok) {
+          let reason = `O motor respondeu com erro ${response.status}.`;
+          try {
+            const data = await response.json();
+            if (data.error) reason = data.error;
+          } catch (error) {
+            console.error("Resposta inválida do fluxo da conversa.", error);
+          }
+          throw new Error(reason);
+        }
+        if (!response.headers.get("Content-Type")?.toLowerCase().startsWith("text/event-stream")) {
+          throw new Error("O motor não iniciou a resposta em tempo real.");
+        }
+        if (!response.body) {
+          throw new Error("Este navegador não permite receber a resposta em tempo real.");
+        }
+
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+        let result = null;
+        const handleEvent = (rawEvent) => {
+          const data = rawEvent
+            .split(/\r?\n/)
+            .filter((line) => line.startsWith("data:"))
+            .map((line) => line.slice(5).trimStart())
+            .join("\n");
+          if (!data) return;
+          let event;
+          try {
+            event = JSON.parse(data);
+          } catch (error) {
+            throw new Error("O fluxo da conversa retornou um evento inválido.");
+          }
+          if (event.type === "token" && typeof event.text === "string") {
+            onToken(event.text);
+          } else if (event.type === "complete" && event.response) {
+            result = event.response;
+          } else if (event.type === "error") {
+            throw new Error(event.message || "Não foi possível concluir a resposta.");
+          }
+        };
+
+        while (true) {
+          const { value, done } = await reader.read();
+          buffer += decoder.decode(value || new Uint8Array(), { stream: !done });
+          let separator;
+          while ((separator = buffer.indexOf("\n\n")) !== -1) {
+            handleEvent(buffer.slice(0, separator));
+            buffer = buffer.slice(separator + 2);
+          }
+          if (done) break;
+        }
+        if (buffer.trim()) handleEvent(buffer);
+        if (!result) throw new Error("A resposta em tempo real terminou antes de ser concluída.");
+        return result;
+      }
+
+      async function searchWeb(query) {
+        addMessage(`Pesquise na internet: ${query}`, "user");
+        const loading = addThinkingMessage();
+        try {
+          const data = await requestJson("/api/research", { query });
+          loading.remove();
+          addMessage(
+            data.reply || "A pesquisa terminou sem resultados na Wikipédia em português.",
+            "assistant",
+            { sources: data.sources || [] }
+          );
+        } catch (error) {
+          loading.textContent = `Não consegui fazer a pesquisa agora. ${error.message}`;
+        }
+      }
+
+      function normalizedResearchQuery(query) {
+        return query.trim().replace(/\s+/g, " ").toLocaleLowerCase("pt-BR");
+      }
+
+      function looksLikeResearchQuestion(query) {
+        const words = query.match(/[\p{L}\p{N}]+/gu) || [];
+        if (query.length < 12 || words.length < 3) return false;
+        if (/\b(?:crie|criar|gere|gerar|desenhe|desenhar|ilustre)\b.{0,50}\b(?:imagem|foto|arte|desenho)\b/i.test(query)) {
+          return false;
+        }
+        if (/\b(?:crie|criar|gere|gerar|implemente|programar|programe)\b.{0,60}\b(?:site|app|aplicativo|programa|script|html|código|codigo|arquivo)\b/i.test(query)) {
+          return false;
+        }
+        return /[?¿]/.test(query)
+          || /^\s*(?:quem|o que|oque|qual|quais|quando|onde|por que|porque|como|quanto|quantos|quantas|explique|defina|me conte|me fala|me diga|pesquise|pesquisar|procure|busque|novidades|notícias|noticias)\b/i.test(query);
+      }
+
+      function setLiveResearchStatus(status, note = "") {
+        $("#liveResearch").hidden = false;
+        $("#liveResearchStatus").textContent = status;
+        $("#liveResearchResults").replaceChildren();
+        $("#liveResearchNote").textContent = note;
+      }
+
+      function renderLiveResearch(data) {
+        const resultsElement = $("#liveResearchResults");
+        resultsElement.replaceChildren();
+        const sources = Array.isArray(data.sources) ? data.sources : [];
+        for (const source of sources.slice(0, 3)) {
+          const result = document.createElement("div");
+          result.className = "live-research-result";
+          const link = document.createElement("a");
+          link.href = source.url;
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          link.textContent = source.title || "Abrir fonte";
+          result.append(link);
+          const snippet = document.createElement("span");
+          snippet.textContent = source.snippet || "";
+          result.append(snippet);
+          resultsElement.append(result);
+        }
+        $("#liveResearchStatus").textContent = sources.length
+          ? `Prévia: ${sources.length} resultado(s) da Wikipédia em português; exibindo até 3.`
+          : "Não encontrei resultados na Wikipédia para esse trecho.";
+        $("#liveResearchNote").textContent = sources.length
+          ? "Fonte enciclopédica secundária — não é uma fonte primária; confirme informações importantes em fontes oficiais."
+          : "A busca atual consulta somente a Wikipédia em português.";
+        $("#liveResearch").hidden = false;
+      }
+
+      function cancelLiveResearch({ hide = true } = {}) {
+        clearTimeout(liveResearchTimer);
+        liveResearchTimer = null;
+        if (liveResearchController) liveResearchController.abort();
+        liveResearchController = null;
+        liveResearchPromise = null;
+        liveResearchPromiseQuery = "";
+        liveResearchRequestId++;
+        if (hide) {
+          $("#liveResearch").hidden = true;
+          liveResearchResult = null;
+        }
+      }
+
+      function requestLiveResearch(query) {
+        const normalizedQuery = normalizedResearchQuery(query);
+        const requestId = ++liveResearchRequestId;
+        const controller = new AbortController();
+        liveResearchController = controller;
+        liveResearchPromiseQuery = normalizedQuery;
+        setLiveResearchStatus("Pesquisando na Wikipédia em português...");
+        const promise = requestJson(
+          "/api/research",
+          { query },
+          { signal: controller.signal }
+        );
+        liveResearchPromise = promise;
+        promise.then((data) => {
+          if (
+            requestId !== liveResearchRequestId ||
+            controller.signal.aborted ||
+            normalizedResearchQuery(promptInput.value) !== normalizedQuery
+          ) return;
+          liveResearchResult = { query: normalizedQuery, data };
+          renderLiveResearch(data);
+        }).catch((error) => {
+          if (controller.signal.aborted || requestId !== liveResearchRequestId) return;
+          liveResearchResult = null;
+          setLiveResearchStatus(
+            "A pesquisa está indisponível agora; ainda não consultei fontes.",
+            error.message
+          );
+        }).finally(() => {
+          if (liveResearchController === controller) liveResearchController = null;
+          if (liveResearchPromise === promise) {
+            liveResearchPromise = null;
+            liveResearchPromiseQuery = "";
+          }
+        });
+        return promise;
+      }
+
+      function scheduleLiveResearch() {
+        cancelLiveResearch();
+        const query = promptInput.value.trim();
+        if (
+          !query ||
+          selectedImage ||
+          voiceMode ||
+          chatMode === "drama" ||
+          !["chat", "search"].includes(mode) ||
+          !looksLikeResearchQuestion(query)
+        ) return;
+        liveResearchTimer = setTimeout(() => {
+          liveResearchTimer = null;
+          requestLiveResearch(query).catch(() => {});
+        }, 800);
+      }
+
+      async function prepareResearchForSubmission(query) {
+        if (
+          !query ||
+          selectedImage ||
+          voiceMode ||
+          chatMode === "drama" ||
+          !["chat", "search"].includes(mode) ||
+          mode === "chat" && !looksLikeResearchQuestion(query)
+        ) return null;
+        const normalizedQuery = normalizedResearchQuery(query);
+        if (liveResearchResult?.query === normalizedQuery) return liveResearchResult.data;
+        if (
+          liveResearchPromise &&
+          liveResearchPromiseQuery === normalizedQuery
+        ) {
+          try {
+            return await liveResearchPromise;
+          } catch (error) {
+            return null;
+          }
+        }
+        clearTimeout(liveResearchTimer);
+        liveResearchTimer = null;
+        try {
+          return await requestLiveResearch(query);
+        } catch (error) {
+          return null;
+        }
+      }
+
+      async function generateCode(content) {
+        addMessage(content, "user");
+        const loading = addThinkingMessage();
+        try {
+          const current = activeConversation();
+          const history = (current?.messages || [])
+            .filter((entry) => ["user", "assistant"].includes(entry.role))
+            .slice(-12)
+            .map(({ role, content: itemContent }) => ({ role, content: itemContent }));
+          const result = await requestJson("/api/chat", {
+            message: content,
+            history,
+            code: content,
+            think: thinkingEnabled,
+            provider: providerSelect.value
+          });
+          loading.remove();
+          addMessage(result.reply || "A TÍZIA não retornou uma resposta.", "assistant", {
+            blocks: result.blocks || [],
+            sources: result.sources || []
+          });
+        } catch (error) {
+          loading.textContent = `Não consegui criar o código: ${error.message}`;
+        }
+      }
+
+      async function submitMessage(text) {
+        const content = text.trim();
+        const researchPreview = await prepareResearchForSubmission(content);
+        if (mode === "video") {
+          if (!content) {
+            notify("Descreva o vídeo que você quer montar.");
+            return;
+          }
+          addMessage(content, "user");
+          const loading = addThinkingMessage();
+          try {
+            const result = await requestJson("/api/video/create", {
+              prompt: content,
+              duration_seconds: Number($("#videoDuration").value),
+              orientation: $("#videoOrientation").value
+            });
+            loading.remove();
+            addMessage(result.message || "Vídeo montado.", "assistant", { video: result });
+          } catch (error) {
+            loading.textContent = `Não consegui montar o vídeo: ${error.message}`;
+          }
+          return;
+        }
+        if (mode === "search") {
+          if (content && researchPreview) {
+            addMessage(`Pesquise na internet: ${content}`, "user");
+            addMessage(
+              researchPreview.reply || "A pesquisa terminou sem resultados na Wikipédia em português.",
+              "assistant",
+              { sources: researchPreview.sources || [] }
+            );
+            cancelLiveResearch();
+          } else if (content) {
+            await searchWeb(content);
+          }
+          else notify("Escreva o que você quer pesquisar.");
+          return;
+        }
+
+        if (mode === "code") {
+          if (!content) {
+            notify("Descreva o programa ou arquivo que você quer criar.");
+            return;
+          }
+          await generateCode(content);
+          return;
+        }
+
+        if (mode === "create") {
+          if (!content) {
+            notify("Descreva a imagem que você quer criar.");
+            return;
+          }
+          addMessage(content, "user");
+          const loading = addThinkingMessage();
+          try {
+            const result = await requestJson("/api/image/create", { prompt: content });
+            loading.remove();
+            addMessage(result.reply, "assistant", { image: result.image });
+          } catch (error) {
+            loading.textContent = `Não consegui criar a imagem: ${error.message}`;
+          }
+          return;
+        }
+
+        if (selectedImage) {
+          addMessage(content || "Analise esta imagem.", "user");
+          const loading = addThinkingMessage();
+          try {
+            const result = await requestJson("/api/image/analyze", { data_url: selectedImage.dataUrl });
+            loading.remove();
+            addMessage(result.reply, "assistant", { sources: [] });
+            selectedImage = null;
+            updateComposerAction();
+            preview.classList.remove("visible");
+          } catch (error) {
+            loading.textContent = `Não consegui analisar a imagem: ${error.message}`;
+          }
+          return;
+        }
+
+        if (!content) return;
+        addMessage(content, "user");
+        const loading = addThinkingMessage();
+        const speech = startStreamingSpeech();
+        let streamedMessage = null;
+        let streamedText = "";
+        const appendStreamedText = (token) => {
+          if (!streamedMessage) {
+            loading.remove();
+            streamedMessage = document.createElement("div");
+            streamedMessage.className = "message assistant";
+            conversation.append(streamedMessage);
+          }
+          streamedText += token;
+          streamedMessage.textContent = streamedText;
+          scrollConversationToBottom();
+          speech?.push(token);
+        };
+        try {
+          const current = activeConversation();
+          const history = (current?.messages || [])
+            .filter((entry) => ["user", "assistant"].includes(entry.role))
+            .slice(-12)
+            .map(({ role, content: itemContent }) => ({ role, content: itemContent }));
+          const payload = {
+            message: content,
+            history,
+            image: selectedImage?.dataUrl,
+            think: thinkingEnabled,
+            provider: providerSelect.value,
+            drama: chatMode === "drama"
+          };
+          let data;
+          try {
+            data = await requestChatStream(payload, appendStreamedText);
+          } catch (error) {
+            if (streamedText) throw error;
+            if (voiceMode) {
+              notify("O motor precisa ser reiniciado para a voz acompanhar a resposta em tempo real.");
+            }
+            data = await requestJson("/api/chat", payload);
+            if (data.reply) appendStreamedText(data.reply);
+          }
+          if (!data.reply) throw new Error("A TÍZIA não retornou uma resposta.");
+          speech?.finish();
+          const finalMessage = addMessage(data.reply, "assistant", {
+            blocks: data.blocks || [],
+            sources: data.sources || [],
+            drama: data.drama === true,
+            speak: false
+          });
+          if (streamedMessage) streamedMessage.replaceWith(finalMessage);
+          else loading.remove();
+        } catch (error) {
+          speech?.abort();
+          streamedMessage?.remove();
+          loading.textContent = `Não consegui responder: ${error.message}`;
+        }
+      }
+
+      $("#composer").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const text = promptInput.value;
+        if (!text.trim() && !selectedImage) return;
+        clearTimeout(liveResearchTimer);
+        liveResearchTimer = null;
+        voicePaused = true;
+        voiceCaptureGeneration++;
+        voiceVadActive = false;
+        voiceCaptureActive = false;
+        voiceAudioChunks = [];
+        voicePreRollChunks = [];
+        voiceAudioSampleCount = 0;
+        if (voiceMode) updateVoiceOrb("processing");
+        classifyRequest(text);
+        promptInput.value = "";
+        updateComposerAction();
+        $("#sendButton").disabled = true;
+        try { await submitMessage(text); }
+        finally {
+          $("#sendButton").disabled = false;
+          updateComposerAction();
+          voicePaused = false;
+          if (voiceMode && !voiceSpeaking) updateVoiceOrb(voiceListeningPaused ? "paused" : "listening");
+          startVoiceRecognition();
+          cancelLiveResearch();
+        }
+      });
+
+      $("#voiceButton").addEventListener("click", toggleVoiceMode);
+      $("#voiceListenButton").addEventListener("click", toggleVoiceListening);
+
+      promptInput.addEventListener("input", () => {
+        updateComposerAction();
+        scheduleLiveResearch();
+      });
+      promptInput.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+          event.preventDefault();
+          $("#composer").requestSubmit();
+        }
+      });
+
+      $("#thinkButton").addEventListener("click", () => {
+        thinkingEnabled = !thinkingEnabled;
+        $("#thinkButton").setAttribute("aria-pressed", String(thinkingEnabled));
+        $("#thinkButton").title = thinkingEnabled
+          ? "Pensar está ligado: a TÍZIA vai elaborar respostas com mais cuidado."
+          : "Pensar está desligado.";
+      });
+
+      $("#normalChatMode").addEventListener("click", () => setChatMode("chat"));
+      $("#dramaChatMode").addEventListener("click", () => setChatMode("drama"));
+
+      providerSelect.addEventListener("change", () => {
+        try {
+          localStorage.setItem(PROVIDER_KEY, providerSelect.value);
+        } catch (error) {
+          notify("Não foi possível salvar a escolha de provedor neste navegador.");
+          console.error("Falha ao salvar o provedor selecionado da TÍZIA.", error);
+        }
+        updateProviderStatus();
+        const current = activeConversation();
+        if (current) {
+          current.think = thinkingEnabled;
+          saveConversations();
+        }
+        notify(thinkingEnabled
+          ? "Pensar ligado. A resposta depende do modelo conectado."
+          : "Pensar desligado.");
+      });
+
+      $("#uploadButton").addEventListener("click", () => imageInput.click());
+      imageInput.addEventListener("change", (event) => loadImage(event.target.files[0]));
+      $("#removeImage").addEventListener("click", () => {
+        selectedImage = null;
+        updateComposerAction();
+        imageInput.value = "";
+        preview.classList.remove("visible");
+      });
+      $("#searchButton").addEventListener("click", () => setMode("search"));
+      $("#codeButton").addEventListener("click", () => setMode("code"));
+      $("#createButton").addEventListener("click", () => setMode("create"));
+      $("#newChat").addEventListener("click", () => {
+        conversation.replaceChildren();
+        welcome.hidden = false;
+        selectedImage = null;
+        imageInput.value = "";
+        preview.classList.remove("visible");
+        promptInput.value = "";
+        updateComposerAction();
+        activeConversationId = null;
+        thinkingEnabled = false;
+        $("#thinkButton").setAttribute("aria-pressed", "false");
+        setMode("chat");
+        renderRecent();
+      });
+      clearHistoryButton.addEventListener("click", clearAllConversations);
+      conversation.addEventListener("scroll", updateJumpToBottom, { passive: true });
+      jumpToBottomButton.addEventListener("click", () => scrollConversationToBottom());
+
+      document.querySelectorAll(".nav-button").forEach((button) => {
+        button.addEventListener("click", () => setMode(button.dataset.mode));
+      });
+      document.querySelectorAll(".suggestion").forEach((button) => {
+        button.addEventListener("click", () => {
+          if (button.dataset.action === "upload") {
+            setMode("image");
+            return;
+          }
+          if (button.dataset.mode) {
+            setMode(button.dataset.mode);
+            return;
+          }
+          promptInput.value = button.dataset.prompt;
+          updateComposerAction();
+          if (button.dataset.prompt.startsWith("Pesquise")) setMode("search");
+          $("#composer").requestSubmit();
+        });
+      });
+
+      document.addEventListener("paste", (event) => {
+        const file = Array.from(event.clipboardData?.items || [])
+          .find((item) => item.type.startsWith("image/"))?.getAsFile();
+        if (file) loadImage(file);
+      });
+
+      document.addEventListener("dragover", (event) => {
+        if (Array.from(event.dataTransfer?.items || []).some((item) => item.type.startsWith("image/"))) event.preventDefault();
+      });
+      document.addEventListener("drop", (event) => {
+        const file = Array.from(event.dataTransfer?.files || []).find((item) => item.type.startsWith("image/"));
+        if (file) {
+          event.preventDefault();
+          loadImage(file);
+        }
+      });
+
+      setChatMode(chatMode);
+      loadConversations();
+      loadProviders().catch((error) => {
+        const option = new Option("Provedores indisponíveis", "auto");
+        providerSelect.replaceChildren(option);
+        providerSelect.title = "Não foi possível carregar os provedores. Reinicie o motor e tente novamente.";
+        providerStatus.textContent = "Não foi possível carregar provedores. Reinicie o motor para atualizar a lista.";
+        console.error("Falha ao carregar provedores da TÍZIA.", error);
+      });
+      if (conversations.length) openConversation(conversations[0].id);
+      else renderRecent();
+      updateComposerAction();
+    })();
+  </script>
+</body>
+</html>
