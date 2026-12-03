@@ -1,0 +1,17 @@
+TIZIA local speech model notices
+
+The local female Brazilian Portuguese voice uses the pf_dora voice profile
+from Kokoro-82M. The upstream voice list identifies pf_dora as a female
+Brazilian Portuguese voice:
+https://huggingface.co/hexgrad/Kokoro-82M/blob/main/VOICES.md
+
+Kokoro-82M model weights are Apache-2.0 licensed:
+https://huggingface.co/hexgrad/Kokoro-82M
+
+The kokoro-onnx runtime is MIT licensed:
+https://github.com/thewh1teagle/kokoro-onnx
+
+The voice model pack is downloaded from the kokoro-onnx model-files-v1.1
+release and contains multiple profiles. Review upstream voice and model
+notices before redistributing any model files:
+https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.1
